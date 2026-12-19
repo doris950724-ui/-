@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FLUKE &amp; ABYSS // 鯨尾與深淵：現代幾何生態誌</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #f2f4f8; --bg-inverse: #0d0f14;
+      --surface-glass: rgba(255,255,255,0.72); --surface-glass-strong: rgba(255,255,255,0.9);
+      --ink-primary: #101218; --ink-secondary: #434857;
+      --border-ink: rgba(16,18,24,0.85); --border-subtle: rgba(16,18,24,0.16);
+      --indigo: #0b28f5; --indigo-hi: #3651ff;
+      --mesh-1: rgba(11,40,245,0.14); --mesh-2: rgba(54,81,255,0.10);
+      --whale-fill: #101218; --whale-cut: #f2f4f8;
+    }
+    html[data-theme="dark"] {
+      --bg-base: #0b0d12; --bg-inverse: #f2f4f8;
+      --surface-glass: rgba(20,23,32,0.72); --surface-glass-strong: rgba(22,26,36,0.9);
+      --ink-primary: #f2f4f8; --ink-secondary: #adb4c7;
+      --border-ink: rgba(242,244,248,0.32); --border-subtle: rgba(242,244,248,0.14);
+      --indigo: #2e4aff; --indigo-hi: #667bff;
+      --mesh-1: rgba(11,40,245,0.28); --mesh-2: rgba(78,102,255,0.18);
+      --whale-fill: #2e4aff; --whale-cut: #0b0d12;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Noto Sans TC', sans-serif; background-color: var(--bg-base); color: var(--ink-primary); overflow-x: hidden; line-height: 1.75; transition: background-color 0.55s ease, color 0.55s ease; }
+    ::selection { background: var(--indigo); color: #fff; }
+
+    .mesh-gradient-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(circle at 18% 22%, var(--mesh-1) 0%, transparent 48%), radial-gradient(circle at 82% 74%, var(--mesh-2) 0%, transparent 52%), radial-gradient(circle at 52% 48%, rgba(11,40,245,0.06) 0%, transparent 60%); animation: meshFloat 16s ease-in-out infinite alternate; }
+    @keyframes meshFloat { 0% { transform: scale(1) translate(0,0); } 50% { transform: scale(1.06) translate(-1.5%,1.5%); } 100% { transform: scale(1.02) translate(1.5%,-1%); } }
+    .noise-grain-overlay { position: fixed; inset: 0; z-index: 998; pointer-events: none; opacity: 0.045; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E"); }
+    #cursorParticleCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 999; }
+
+    .ambient-ocean-bg { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 1; overflow: hidden; }
+    .ambient-fish-school { position: absolute; left: -340px; will-change: transform; animation: ambientGlide var(--school-dur, 50s) linear infinite var(--school-delay, 0s); }
+    .ambient-fish-school.reverse-dir { left: auto; right: -340px; animation: ambientGlideRev var(--school-dur, 56s) linear infinite var(--school-delay, 0s); }
+    @keyframes ambientGlide { 0% { transform: translate3d(0,0,0); } 50% { transform: translate3d(60vw,10px,0); } 100% { transform: translate3d(calc(100vw + 420px),0,0); } }
+    @keyframes ambientGlideRev { 0% { transform: translate3d(0,0,0) scaleX(-1); } 50% { transform: translate3d(-60vw,-10px,0) scaleX(-1); } 100% { transform: translate3d(calc(-100vw - 420px),0,0) scaleX(-1); } }
+    .ambient-fish-tail { transform-box: fill-box; transform-origin: 0% 50%; animation: tailFlick 1s ease-in-out infinite alternate; }
+    @keyframes tailFlick { 0% { transform: rotate(-10deg); } 100% { transform: rotate(10deg); } }
+
+    .site-nav { position: fixed; top: 0; left: 0; width: 100%; z-index: 1000; display: flex; justify-content: space-between; align-items: center; padding: 12px 28px; background: var(--surface-glass-strong); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1.5px solid var(--border-ink); }
+    .nav-brand { font-family: 'Cinzel Decorative', serif; font-size: 15px; font-weight: 900; letter-spacing: 0.14em; color: var(--ink-primary); text-decoration: none; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .nav-menu { display: flex; align-items: center; gap: 14px; }
+    .nav-link { background: transparent; border: none; color: var(--ink-primary); font-family: 'Space Mono','Noto Sans TC',monospace; font-size: 12px; font-weight: 700; padding: 4px 2px; position: relative; cursor: pointer; transition: color 0.25s; }
+    .nav-link::after { content: ""; position: absolute; bottom: 0; left: 0; width: 0%; height: 2px; background: var(--indigo); transition: width 0.3s; }
+    .nav-link:hover::after, .nav-link.active::after { width: 100%; }
+    .nav-link.active { color: var(--indigo-hi); }
+    .nav-pill-btn { background: var(--indigo); color: #fff; border: 1px solid var(--border-ink); font-family: 'Space Mono',monospace; font-size: 11px; font-weight: 700; padding: 6px 12px; cursor: pointer; transition: 0.25s; }
+    .nav-pill-btn:hover, .nav-pill-btn.is-active-pill { background: var(--ink-primary); color: var(--bg-base); }
+    .nav-toggle { display: none; background: transparent; border: 1px solid var(--ink-primary); color: var(--ink-primary); padding: 6px 10px; font-family: 'Space Mono',monospace; font-size: 12px; cursor: pointer; }
+
+    .editorial-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 10px; padding: 13px 24px; font-family: 'Space Mono','Noto Sans TC',monospace; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; border: 1.5px solid var(--indigo); background: var(--indigo); color: #fff; cursor: pointer; text-decoration: none; transition: transform 0.2s cubic-bezier(0.22,1,0.36,1), background 0.3s, color 0.3s, box-shadow 0.3s; }
+    .editorial-btn:hover { box-shadow: 6px 6px 0 var(--ink-primary); }
+    .editorial-btn-outline { background: var(--surface-glass); backdrop-filter: blur(8px); color: var(--ink-primary); border-color: var(--border-ink); }
+    .editorial-btn-outline:hover { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+    .btn-ripple-wave { position: absolute; border-radius: 50%; transform: scale(0); background: rgba(255,255,255,0.45); pointer-events: none; animation: btnRippleAnim 0.65s ease-out forwards; }
+    @keyframes btnRippleAnim { to { transform: scale(4); opacity: 0; } }
+
+    .serif-display { font-family: 'Cinzel Decorative','Noto Serif TC',serif; }
+    .mono-tag { font-family: 'Space Mono',monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; display: inline-block; padding: 4px 12px; border: 1px solid var(--border-ink); margin-bottom: 12px; background: var(--surface-glass); backdrop-filter: blur(6px); }
+    .tag-indigo { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+
+    .kinetic-marquee { position: relative; z-index: 2; width: 100%; overflow: hidden; border-top: 1.5px solid var(--border-ink); border-bottom: 1.5px solid var(--border-ink); background: var(--bg-inverse); color: var(--bg-base); padding: 10px 0; }
+    .marquee-track { display: flex; width: max-content; gap: 36px; font-family: 'Cinzel Decorative','Noto Serif TC',serif; font-size: 14px; font-weight: 700; letter-spacing: 0.18em; animation: marqueeSlide 26s linear infinite; }
+    .kinetic-marquee:hover .marquee-track { animation-play-state: paused; }
+    @keyframes marqueeSlide { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+    .page-view { display: none; padding-top: 64px; min-height: 100vh; position: relative; z-index: 2; }
+    .page-view.is-active { display: block; animation: pageEnter 0.45s ease; }
+    @keyframes pageEnter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .container { width: min(1220px, 92vw); margin: 0 auto; position: relative; }
+    .section-block { padding: 68px 0; position: relative; }
+
+    .hero-asymmetric { min-height: calc(100vh - 64px); display: grid; grid-template-columns: 1.15fr 0.85fr; align-items: center; gap: 24px; padding: 40px 0 64px; position: relative; }
+    .oversized-hero-title { font-family: 'Cinzel Decorative',serif; font-size: clamp(48px,8.2vw,114px); font-weight: 900; line-height: 0.94; letter-spacing: 0.08em; color: var(--ink-primary); margin: 12px 0 18px; position: relative; z-index: 4; }
+    .oversized-hero-title span.outline-word { display: block; color: transparent; -webkit-text-stroke: 2px var(--indigo); }
+    .hero-collage-box { position: relative; border: 2px solid var(--border-ink); background: var(--surface-glass); backdrop-filter: blur(12px); padding: 36px 28px; min-height: 440px; display: flex; flex-direction: column; justify-content: space-between; transform: rotate(1.5deg); }
+    .overlap-whale-left { position: absolute; left: -68px; top: 26%; width: 340px; pointer-events: none; filter: drop-shadow(8px 10px 0 rgba(11,40,245,0.22)); transition: transform 0.25s ease-out; }
+    .overlap-badge-corner { position: absolute; right: -18px; top: -22px; width: 96px; height: 96px; border-radius: 50%; background: var(--indigo); color: #fff; border: 2px solid var(--border-ink); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 5px 5px 0 var(--ink-primary); transition: transform 0.35s cubic-bezier(0.22,1,0.36,1); }
+    .overlap-badge-corner:hover { transform: scale(1.1) rotate(-10deg); }
+
+    .bento-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 22px; margin-top: 32px; }
+    .bento-span-7 { grid-column: span 7; }
+    .bento-span-5 { grid-column: span 5; }
+    .glass-bento-card { position: relative; border: 1.5px solid var(--border-ink); background: var(--surface-glass); backdrop-filter: blur(14px); padding: 30px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; transform-style: preserve-3d; transition: transform 0.18s ease-out, box-shadow 0.3s ease, border-color 0.3s ease; }
+    .glass-bento-card:hover { border-color: var(--indigo); box-shadow: 10px 10px 0 var(--indigo); }
+    .bento-big-num { font-family: 'Cinzel Decorative',serif; font-size: 46px; font-weight: 900; line-height: 1; color: var(--indigo); margin-bottom: 12px; }
+    .bento-bg-whale { position: absolute; right: -24px; bottom: -10px; width: 240px; opacity: 0.14; pointer-events: none; }
+
+    .whale-art { --w-body: var(--whale-fill); --w-detail: var(--whale-cut); }
+    .ocean-viewport.depth-sunlight { background: rgba(242,244,248,0.85); --w-body: #101218; --w-detail: #f2f4f8; }
+    .ocean-viewport.depth-twilight { background: #0b28f5; --w-body: #101218; --w-detail: #f2f4f8; }
+    .ocean-viewport.depth-abyss { background: #0b0d12; --w-body: #2e4aff; --w-detail: #ffffff; }
+
+    .whale-tail-group { transform-box: fill-box; transform-origin: 8% 50%; animation: gentleTailSway 1.5s ease-in-out infinite alternate; }
+    @keyframes gentleTailSway { 0% { transform: rotate(-6deg) translateY(-1px); } 100% { transform: rotate(6deg) translateY(1px); } }
+    .swimming-whale-unit svg, .arriving-whale-actor svg, .overlap-whale-left svg { transform-origin: 35% 50%; animation: smoothWhaleGlide 2.8s ease-in-out infinite; }
+    @keyframes smoothWhaleGlide { 0% { transform: translateY(0) rotate(0deg); } 25% { transform: translateY(-3px) rotate(-1deg); } 50% { transform: translateY(0) rotate(0deg); } 75% { transform: translateY(3px) rotate(1deg); } 100% { transform: translateY(0) rotate(0deg); } }
+    .whale-pectoral-group { transform-box: fill-box; transform-origin: 70% 10%; animation: pectoralFinSweep 2.1s ease-in-out infinite alternate; }
+    @keyframes pectoralFinSweep { 0% { transform: rotate(-6deg); } 100% { transform: rotate(6deg); } }
+
+    .ocean-sim-layout { display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 26px; margin-top: 24px; }
+    .ocean-viewport { position: relative; height: 590px; border: 2px solid var(--border-ink); overflow: hidden; transition: background 0.6s; }
+    .ocean-grid-lines { position: absolute; inset: 0; background-image: linear-gradient(to right, rgba(11,40,245,0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(11,40,245,0.16) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; opacity: 0; transition: opacity 0.35s; }
+    .ocean-grid-lines.is-visible { opacity: 1; }
+    .scale-ref-diver { position: absolute; left: 20px; bottom: 24px; z-index: 12; display: none; align-items: center; gap: 8px; padding: 6px 12px; background: var(--surface-glass-strong); border: 1.5px solid var(--indigo); font-family: 'Space Mono','Noto Sans TC',monospace; font-size: 11px; font-weight: 700; color: var(--ink-primary); }
+    .ocean-grid-lines.is-visible ~ .scale-ref-diver { display: inline-flex; }
+    .scale-compare-toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 25; padding: 6px 16px; background: var(--bg-inverse); color: var(--bg-base); font-family: 'Space Mono','Noto Sans TC',monospace; font-size: 11.5px; border: 1px solid var(--indigo); pointer-events: none; white-space: nowrap; opacity: 0; transition: opacity 0.25s; }
+    .scale-compare-toast.is-show { opacity: 1; }
+
+    .swimming-whale-unit { position: absolute; left: 100%; cursor: pointer; will-change: transform; animation: swimForwardLeft var(--swim-dur, 28s) linear infinite var(--swim-delay, 0s); }
+    .swimming-whale-unit:hover { filter: drop-shadow(0 0 12px rgba(46,74,255,0.95)); z-index: 30; }
+    .swimming-whale-unit.is-selected svg { filter: drop-shadow(0 0 14px #2e4aff); }
+    @keyframes swimForwardLeft { 0% { transform: translate3d(40px,0,0); } 25% { transform: translate3d(-340px,-8px,0); } 50% { transform: translate3d(-680px,6px,0); } 75% { transform: translate3d(-1020px,-6px,0); } 100% { transform: translate3d(-1420px,0,0); } }
+
+    .sim-inspector-card { border: 2px solid var(--border-ink); background: var(--surface-glass-strong); backdrop-filter: blur(12px); padding: 26px; display: flex; flex-direction: column; justify-content: space-between; }
+    .depth-filter-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .depth-chip-btn { padding: 8px 16px; border: 1.5px solid var(--border-ink); background: var(--surface-glass); color: var(--ink-primary); font-family: 'Space Mono','Noto Sans TC',monospace; font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+    .depth-chip-btn.active, .depth-chip-btn:hover { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+
+    .voice-play-row { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+    .mini-wave-bars { display: inline-flex; align-items: flex-end; gap: 3px; height: 18px; }
+    .mini-wave-bars span { width: 3px; height: 5px; background: var(--indigo); border-radius: 2px; }
+    .mini-wave-bars.is-playing span:nth-child(1) { animation: barBounce 0.5s ease-in-out infinite alternate; }
+    .mini-wave-bars.is-playing span:nth-child(2) { animation: barBounce 0.42s ease-in-out infinite alternate 0.1s; }
+    .mini-wave-bars.is-playing span:nth-child(3) { animation: barBounce 0.58s ease-in-out infinite alternate 0.2s; }
+    .mini-wave-bars.is-playing span:nth-child(4) { animation: barBounce 0.46s ease-in-out infinite alternate 0.15s; }
+    @keyframes barBounce { 0% { height: 4px; } 100% { height: 18px; } }
+
+    .circular-archive-layout { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 36px; align-items: center; margin-top: 28px; }
+    .rotary-wheel-stage { position: relative; width: min(460px, 88vw); height: min(460px, 88vw); margin: 0 auto; display: flex; align-items: center; justify-content: center; user-select: none; touch-action: none; cursor: grab; }
+    .rotary-wheel-stage:active { cursor: grabbing; }
+    .rotary-outer-ring { position: absolute; inset: 14px; border-radius: 50%; border: 2px solid var(--border-ink); background: var(--surface-glass); backdrop-filter: blur(14px); box-shadow: 0 18px 44px rgba(11,40,245,0.12); }
+    .rotary-inner-ring { position: absolute; inset: 78px; border-radius: 50%; border: 1px dashed var(--indigo); opacity: 0.55; pointer-events: none; }
+    .rotary-active-pointer { position: absolute; right: -6px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; z-index: 15; pointer-events: none; }
+    .rotary-active-pointer::before { content: ""; width: 0; height: 0; border-top: 9px solid transparent; border-bottom: 9px solid transparent; border-right: 14px solid var(--indigo); }
+    .rotary-disc { position: absolute; inset: 0; border-radius: 50%; will-change: transform; }
+    .rotary-node { position: absolute; top: 50%; left: 50%; width: 68px; height: 68px; margin: -34px 0 0 -34px; border-radius: 50%; border: 1.5px solid var(--border-ink); background: var(--surface-glass-strong); color: var(--ink-primary); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: background 0.3s, border-color 0.3s, box-shadow 0.3s; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .rotary-node:hover { border-color: var(--indigo); box-shadow: 0 0 0 4px rgba(11,40,245,0.22); }
+    .rotary-node.is-selected-node { background: var(--indigo); color: #fff; border-color: var(--indigo); box-shadow: 0 0 0 5px rgba(11,40,245,0.28), 0 10px 24px rgba(11,40,245,0.35); }
+    .rotary-node-num { font-family: 'Space Mono',monospace; font-size: 9.5px; font-weight: 700; opacity: 0.78; line-height: 1; }
+    .rotary-node-title { font-size: 12px; font-weight: 900; margin-top: 2px; line-height: 1.1; }
+    .rotary-center-hub { position: relative; z-index: 12; width: 158px; height: 158px; border-radius: 50%; border: 2px solid var(--border-ink); background: var(--surface-glass-strong); backdrop-filter: blur(12px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 14px; }
+    .rotary-hub-controls { display: flex; gap: 10px; margin-top: 8px; }
+    .rotary-step-btn { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--border-ink); background: transparent; color: var(--ink-primary); font-family: 'Space Mono',monospace; font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+    .rotary-step-btn:hover { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+    .specimen-arrival-stage { border: 2px solid var(--border-ink); background: var(--surface-glass-strong); backdrop-filter: blur(14px); padding: 34px; min-height: 460px; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
+    .arrival-water-lane { position: relative; height: 165px; border-bottom: 1.5px dashed var(--border-subtle); display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 22px; }
+    .arriving-whale-actor { width: min(350px, 85%); will-change: transform, opacity; transform: translateX(135%) scale(0.92); opacity: 0; }
+    .arriving-whale-actor.is-swimming-in { transition: transform 0.85s cubic-bezier(0.22,1,0.36,1), opacity 0.45s ease; transform: translateX(0%) scale(1); opacity: 1; }
+    .arrival-bio-content { opacity: 0; transform: translateY(18px); transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22,1,0.36,1); pointer-events: none; }
+    .arrival-bio-content.is-bio-visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+    .sonar-lab-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 32px; align-items: center; margin-top: 28px; }
+    .sonar-visualizer-box { border: 2px solid var(--indigo); background: #0a0c12; padding: 24px; display: flex; justify-content: center; align-items: center; }
+    .sonar-wave-circle { transform-box: fill-box; transform-origin: center; transition: 0.35s; }
+    .sonar-wave-circle.ping-flash { animation: sonarFlash 1.1s ease-out; }
+    @keyframes sonarFlash { 0% { stroke: #fff; stroke-width: 4; opacity: 1; } 100% { stroke: #0B28F5; stroke-width: 1.5; opacity: 0.7; } }
+    .freq-slider { width: 100%; accent-color: var(--indigo); margin: 14px 0; cursor: pointer; }
+    .oscilloscope-canvas { width: 100%; height: 105px; display: block; margin: 10px 0 14px; background: #070a12; border: 1.5px solid var(--indigo); }
+    .mixer-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .mixer-toggle-btn { padding: 6px 12px; border: 1.5px solid var(--border-ink); background: var(--surface-glass); color: var(--ink-primary); font-family: 'Space Mono','Noto Sans TC',monospace; font-size: 11px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+    .mixer-toggle-btn.is-on { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+
+    .depth-timeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 28px 0; }
+    .depth-step-btn { padding: 16px; border: 1.5px solid var(--border-ink); background: var(--surface-glass-strong); color: var(--ink-primary); text-align: left; cursor: pointer; transition: 0.25s; }
+    .depth-step-btn.active, .depth-step-btn:hover { background: var(--indigo); color: #fff; border-color: var(--indigo); box-shadow: 6px 6px 0 var(--ink-primary); }
+    .fall-detail-panel { border: 2px solid var(--border-ink); background: var(--surface-glass-strong); backdrop-filter: blur(12px); padding: 34px; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 32px; align-items: center; }
+    .whalefall-diorama-box { margin-top: 24px; border: 2px solid var(--border-ink); background: linear-gradient(180deg, #0b1124 0%, #070a14 68%, #04060c 100%); position: relative; height: 270px; overflow: hidden; }
+    .diorama-hud-bar { position: absolute; top: 12px; left: 16px; right: 16px; z-index: 10; display: flex; justify-content: space-between; align-items: center; pointer-events: none; font-family: 'Space Mono',monospace; font-size: 11px; color: #8fa3ff; }
+    .foraging-whale-cruiser { animation: foragingCruise 18s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes foragingCruise { 0% { transform: translate(780px,28px) rotate(-4deg); } 35% { transform: translate(430px,68px) rotate(-8deg); } 55% { transform: translate(260px,76px) rotate(2deg); } 100% { transform: translate(-240px,34px) rotate(6deg); } }
+    .scavenger-fish-a { animation: scavengerSwimA 7.5s ease-in-out infinite alternate; }
+    .scavenger-fish-b { animation: scavengerSwimB 6.2s ease-in-out infinite alternate; }
+    .scavenger-eel-c  { animation: eelWiggle 3.2s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+    @keyframes scavengerSwimA { 0% { transform: translate(0,0); } 50% { transform: translate(26px,-10px); } 100% { transform: translate(-18px,-4px); } }
+    @keyframes scavengerSwimB { 0% { transform: translate(0,0); } 50% { transform: translate(-28px,-12px); } 100% { transform: translate(16px,-3px); } }
+    @keyframes eelWiggle { 0% { transform: translateY(0) rotate(-3deg); } 100% { transform: translateY(-6px) rotate(4deg); } }
+    .osedax-plume { transform-box: fill-box; transform-origin: 50% 100%; animation: plumeSway 2.4s ease-in-out infinite alternate; }
+    @keyframes plumeSway { 0% { transform: rotate(-10deg) scaleY(0.96); } 100% { transform: rotate(10deg) scaleY(1.04); } }
+    .abyss-bubble { animation: bubbleRise var(--b-dur, 4.5s) ease-in infinite var(--b-delay, 0s); }
+    @keyframes bubbleRise { 0% { transform: translateY(0) scale(0.7); opacity: 0; } 20% { opacity: 0.75; } 85% { opacity: 0.4; } 100% { transform: translateY(-130px) scale(1.2); opacity: 0; } }
+
+    .depth-hud-meter { position: fixed; right: 16px; top: 50%; transform: translateY(-50%); z-index: 950; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; font-family: 'Space Mono',monospace; font-size: 10px; color: var(--indigo-hi); font-weight: 700; }
+    .depth-hud-track { width: 4px; height: 140px; background: var(--border-subtle); border: 1px solid var(--border-ink); position: relative; }
+    .depth-hud-fill { width: 100%; height: 0%; background: var(--indigo); transition: height 0.1s linear; }
+    .depth-hud-readout { background: var(--surface-glass-strong); border: 1px solid var(--border-ink); padding: 3px 6px; color: var(--ink-primary); backdrop-filter: blur(6px); }
+
+    .site-footer { position: relative; z-index: 2; background: var(--bg-inverse); color: var(--bg-base); padding: 40px 0 32px; border-top: 1.5px solid var(--border-ink); }
+    .footer-grid { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 24px; }
+    .footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
+    .footer-links button { background: transparent; border: none; color: inherit; opacity: 0.75; font-family: 'Space Mono',monospace; font-size: 12px; cursor: pointer; }
+    .footer-links button:hover { opacity: 1; text-decoration: underline; }
+
+    @media (max-width: 980px) {
+      .site-nav { padding: 12px 18px; }
+      .nav-toggle { display: inline-block; }
+      .nav-menu { position: absolute; top: 100%; left: 0; width: 100%; background: var(--surface-glass-strong); backdrop-filter: blur(16px); flex-direction: column; align-items: flex-start; padding: 20px 24px; gap: 14px; border-bottom: 2px solid var(--indigo); display: none; }
+      .nav-menu.is-open { display: flex; }
+      .hero-asymmetric, .ocean-sim-layout, .circular-archive-layout, .sonar-lab-grid, .fall-detail-panel { grid-template-columns: 1fr; }
+      .overlap-whale-left { position: static; width: 260px; margin: 12px 0; }
+      .bento-span-7, .bento-span-5 { grid-column: span 12; }
+      .depth-timeline { grid-template-columns: 1fr 1fr; }
+      .rotary-node { width: 58px; height: 58px; margin: -29px 0 0 -29px; }
+      .depth-hud-meter { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mesh-gradient-bg" aria-hidden="true"></div>
+  <div class="noise-grain-overlay" aria-hidden="true"></div>
+  <canvas id="cursorParticleCanvas" aria-hidden="true"></canvas>
+
+  <div class="ambient-ocean-bg" aria-hidden="true">
+    <div class="ambient-fish-school" style="top:18%;--school-dur:52s;--school-delay:-8s;opacity:0.085;"><svg width="260" height="80" viewBox="0 0 260 80" fill="#0B28F5"><use href="#ambient-small-fish" transform="translate(20,12) scale(0.9)"/><use href="#ambient-small-fish" transform="translate(65,28) scale(1.05)"/><use href="#ambient-small-fish" transform="translate(115,8) scale(0.85)"/><use href="#ambient-small-fish" transform="translate(145,36) scale(1)"/><use href="#ambient-small-fish" transform="translate(190,18) scale(0.95)"/></svg></div>
+    <div class="ambient-fish-school reverse-dir" style="top:52%;--school-dur:62s;--school-delay:-26s;opacity:0.065;"><svg width="300" height="90" viewBox="0 0 300 90" fill="#101218"><use href="#ambient-small-fish" transform="translate(15,32) scale(1.1)"/><use href="#ambient-small-fish" transform="translate(72,14) scale(0.95)"/><use href="#ambient-small-fish" transform="translate(110,48) scale(1.05)"/><use href="#ambient-small-fish" transform="translate(168,22) scale(1.15)"/><use href="#ambient-small-fish" transform="translate(215,44) scale(0.9)"/></svg></div>
+    <div class="ambient-fish-school" style="top:80%;--school-dur:46s;--school-delay:-19s;opacity:0.08;"><svg width="280" height="85" viewBox="0 0 280 85" fill="#0B28F5"><use href="#ambient-small-fish" transform="translate(18,24) scale(1)"/><use href="#ambient-small-fish" transform="translate(62,46) scale(0.9)"/><use href="#ambient-small-fish" transform="translate(105,16) scale(1.1)"/><use href="#ambient-small-fish" transform="translate(158,38) scale(0.95)"/></svg></div>
+  </div>
+
+  <svg width="0" height="0" style="position:absolute;pointer-events:none;"><defs>
+    <g id="ambient-small-fish"><path d="M 8,10 C 16,4 28,4 36,10 C 28,16 16,16 8,10 Z"/><g class="ambient-fish-tail"><polygon points="9,10 1,5 3,10 1,15"/></g></g>
+    <g id="flukeAbyssLogoSymbol"><path d="M 48,74 C 36,64 16,52 10,24 C 18,30 28,35 37,39 C 39,52 44,63 48,74 Z"/><path d="M 49,78 C 42,64 38,50 39,40 C 43,41 47,42 50,43 C 49,54 49,66 49,78 Z"/><path d="M 52,74 C 64,64 84,52 90,24 C 82,30 72,35 63,39 C 61,52 56,63 52,74 Z"/><path d="M 51,78 C 58,64 62,50 61,40 C 57,41 53,42 50,43 C 51,54 51,66 51,78 Z"/><path d="M 45,73 C 46,84 42,91 31,94 C 44,96 52,92 58,89 C 64,86 70,88 76,92 C 66,84 57,83 54,73 C 52,78 48,78 45,73 Z"/><path d="M 24,96 C 36,104 52,102 64,96 C 72,92 79,93 84,96 C 74,90 64,91 54,96 C 43,100 32,99 24,96 Z"/></g>
+    <g id="engraved-blue-whale"><path fill="var(--w-body)" d="M 16,42 C 48,18 138,10 236,24 C 244,24 252,21 257,17 C 258,22 260,26 268,28 C 282,30 296,33 308,36 L 306,60 C 266,64 226,66 184,68 C 122,74 44,76 16,66 C 12,64 14,60 22,57 C 38,53 56,49 74,46 C 52,46 32,46 18,46 C 13,46 12,44 16,42 Z"/><path fill="var(--w-detail)" d="M 21,45 C 38,44 58,45 72,46 C 54,51 36,56 22,60 C 18,56 18,49 21,45 Z"/><path stroke="var(--w-body)" stroke-width="1.2" d="M 27,45 L 25,58 M 34,45 L 32,56 M 41,45 L 39,54 M 48,45 L 46,52 M 55,46 L 54,50"/><path fill="none" stroke="var(--w-detail)" stroke-width="1.2" stroke-linecap="round" d="M 26,63 Q 112,70 218,57 M 34,66 Q 116,73 212,60 M 44,69 Q 120,75 204,63 M 58,71 Q 124,76 196,65 M 82,49 Q 132,54 195,52 M 76,54 Q 134,59 205,54"/><g class="whale-pectoral-group"><path fill="var(--w-body)" d="M 142,62 C 154,68 168,78 176,86 C 171,90 163,89 156,82 C 149,75 143,68 142,62 Z"/></g><g class="whale-tail-group"><path fill="var(--w-body)" d="M 304,35 C 320,39 334,42 346,45 C 354,42 364,37 372,35 C 368,43 365,48 364,51 C 367,55 373,60 378,64 C 368,64 356,61 344,56 C 332,58 318,59 304,60 Z"/></g></g>
+    <g id="engraved-fin-whale"><path fill="var(--w-body)" d="M 10,44 C 46,21 128,15 212,24 C 222,22 230,17 236,13 C 236,19 237,24 244,27 C 256,30 268,33 278,36 L 276,57 C 242,58 206,56 166,55 C 110,55 44,54 12,48 C 7,47 7,45 10,44 Z"/><path fill="none" stroke="var(--w-detail)" stroke-width="1.2" d="M 24,48 Q 84,53 138,50 M 32,51 Q 86,55 134,52"/><g class="whale-pectoral-group"><path fill="var(--w-body)" d="M 122,50 C 134,56 146,64 152,70 C 147,73 140,72 134,66 C 128,60 123,54 122,50 Z"/></g><g class="whale-tail-group"><path fill="var(--w-body)" d="M 274,35 C 288,39 301,43 312,47 C 320,44 328,40 336,38 C 332,45 330,50 329,53 C 332,57 336,61 340,65 C 331,64 320,61 310,56 C 298,57 286,57 274,57 Z"/></g></g>
+    <g id="engraved-sperm-whale"><path fill="var(--w-body)" d="M 14,22 C 52,18 112,18 166,24 C 174,24 180,21 186,18 C 192,22 198,25 208,26 C 222,28 236,31 248,34 L 246,55 C 214,56 178,55 142,54 C 98,51 58,49 42,46 C 34,46 28,48 22,49 C 14,49 10,43 10,33 C 10,25 11,23 14,22 Z"/><path fill="none" stroke="var(--w-detail)" stroke-width="1.2" d="M 26,45 Q 52,44 82,47"/><g class="whale-pectoral-group"><path fill="var(--w-body)" d="M 104,47 C 114,52 124,58 130,63 C 126,66 119,65 113,60 C 108,55 104,50 104,47 Z"/></g><g class="whale-tail-group"><path fill="var(--w-body)" d="M 244,33 C 260,36 274,39 286,42 C 294,39 304,35 312,33 C 308,41 305,46 304,50 C 307,55 312,60 317,65 C 307,64 295,60 284,54 C 271,55 258,55 244,55 Z"/></g></g>
+    <g id="engraved-gray-whale"><path fill="var(--w-body)" d="M 10,42 C 36,22 86,14 146,20 C 164,22 178,26 192,29 C 198,28 202,31 208,32 C 214,31 218,34 224,36 L 222,53 C 192,52 158,50 124,49 C 78,49 30,48 12,45 C 8,44 8,43 10,42 Z"/><g fill="var(--w-detail)"><circle cx="48" cy="34" r="2.2"/><circle cx="64" cy="28" r="2.8"/><circle cx="78" cy="36" r="2"/><circle cx="96" cy="25" r="3"/><circle cx="114" cy="32" r="2.5"/><circle cx="132" cy="24" r="2.6"/><circle cx="152" cy="31" r="3.2"/><circle cx="172" cy="35" r="2.2"/><circle cx="192" cy="38" r="2.4"/></g><g class="whale-pectoral-group"><path fill="var(--w-body)" d="M 86,46 C 96,53 106,61 112,68 C 107,71 100,70 94,63 C 89,57 86,51 86,46 Z"/></g><g class="whale-tail-group"><path fill="var(--w-body)" d="M 220,35 C 234,39 247,43 258,46 C 266,43 274,39 282,37 C 278,44 276,49 275,52 C 278,56 283,62 288,67 C 278,65 267,61 257,55 C 245,54 232,54 220,53 Z"/></g></g>
+    <g id="engraved-humpback"><path fill="var(--w-body)" d="M 10,42 C 36,22 86,16 144,22 C 156,22 166,18 173,14 C 176,19 180,23 190,26 C 204,29 218,33 230,36 L 228,54 C 196,53 162,53 128,52 C 78,53 28,51 12,46 C 7,45 7,43 10,42 Z"/><path fill="none" stroke="var(--w-detail)" stroke-width="1.2" d="M 24,46 Q 64,50 98,48"/><g class="whale-pectoral-group"><path fill="var(--w-body)" d="M 92,48 C 104,60 116,74 124,88 C 118,93 108,90 101,80 C 94,69 91,57 92,48 Z"/></g><g class="whale-tail-group"><path fill="var(--w-body)" d="M 226,35 C 240,39 252,43 262,46 C 270,42 278,38 286,36 C 282,44 279,49 278,53 C 282,58 287,64 292,70 C 282,68 270,63 260,56 C 248,55 236,55 226,54 Z"/></g></g>
+    <g id="engraved-right-whale"><path fill="var(--w-body)" d="M 16,36 C 32,12 88,8 148,18 C 182,23 212,28 240,31 L 238,51 C 200,54 158,56 116,58 C 72,60 26,58 14,50 C 10,47 12,41 16,36 Z"/><path fill="var(--w-detail)" d="M 20,37 C 36,24 62,23 82,31 C 66,43 42,49 20,47 Z"/><circle fill="var(--w-detail)" cx="22" cy="31" r="2.8"/><circle fill="var(--w-detail)" cx="15" cy="43" r="2.4"/><g class="whale-pectoral-group"><path fill="var(--w-body)" d="M 80,53 C 90,61 100,70 106,78 C 100,82 92,80 86,72 C 81,65 79,58 80,53 Z"/></g><g class="whale-tail-group"><path fill="var(--w-body)" d="M 236,30 C 250,33 262,34 274,36 C 284,32 294,27 304,25 C 299,34 296,40 295,44 C 299,49 305,55 311,61 C 299,59 286,54 273,47 C 260,48 248,50 236,51 Z"/></g></g>
+    <g id="engraved-bowhead"><path fill="var(--w-body)" d="M 12,48 C 28,22 72,14 128,22 C 162,26 194,32 222,38 L 220,57 C 184,59 146,59 108,58 C 64,60 22,58 12,52 C 9,50 10,49 12,48 Z"/><path fill="var(--w-detail)" d="M 13,50 C 24,49 38,51 46,55 C 32,57 19,56 13,50 Z"/><g class="whale-pectoral-group"><path fill="var(--w-body)" d="M 74,54 C 84,62 94,71 100,78 C 94,82 86,80 80,72 C 75,65 73,58 74,54 Z"/></g><g class="whale-tail-group"><path fill="var(--w-body)" d="M 218,37 C 232,40 244,42 254,44 C 264,40 274,35 284,33 C 279,42 276,48 275,52 C 279,57 285,64 291,71 C 279,69 266,64 253,56 C 241,56 230,57 218,57 Z"/></g></g>
+    <g id="engraved-orca"><path fill="var(--w-body)" d="M 10,48 C 28,32 66,26 108,28 C 118,14 126,3 131,0 C 133,10 134,21 135,30 C 158,33 178,36 196,40 L 194,59 C 168,61 140,61 112,60 C 66,62 24,60 12,54 C 7,52 7,50 10,48 Z"/><ellipse fill="var(--w-detail)" cx="46" cy="40" rx="10" ry="4.2" transform="rotate(-14 46 40)"/><path fill="var(--w-detail)" d="M 136,31 C 148,32 158,35 166,39 C 154,41 142,39 135,35 Z"/><g class="whale-pectoral-group"><path fill="var(--w-body)" d="M 72,56 C 84,66 96,78 102,88 C 95,93 85,90 78,80 C 72,71 70,62 72,56 Z"/></g><g class="whale-tail-group"><path fill="var(--w-body)" d="M 192,39 C 204,42 216,44 226,46 C 234,42 244,37 254,35 C 249,44 246,50 245,54 C 249,59 255,66 261,73 C 249,71 236,66 224,58 C 213,59 202,59 192,59 Z"/></g></g>
+    <g id="engraved-narwhal"><path fill="var(--w-body)" d="M 96,42 C 102,28 118,22 142,22 C 170,22 198,26 224,31 L 222,50 C 196,51 170,52 146,51 C 118,50 98,47 96,42 Z"/><polygon fill="var(--w-body)" points="97,40 4,43 97,44"/><g class="whale-pectoral-group"><path fill="var(--w-body)" d="M 116,47 C 124,54 132,62 136,68 C 131,71 124,69 119,63 C 115,57 114,51 116,47 Z"/></g><g class="whale-tail-group"><path fill="var(--w-body)" d="M 220,30 C 232,32 244,34 254,36 C 264,32 274,27 284,25 C 279,34 276,40 275,44 C 279,49 285,56 291,63 C 279,61 266,56 253,48 C 242,49 231,50 220,50 Z"/></g></g>
+    <g id="engraved-pilot-whale"><path fill="var(--w-body)" d="M 14,44 C 14,24 32,16 58,18 C 82,20 102,22 118,24 C 126,14 134,8 142,6 C 140,14 139,21 144,26 C 164,30 182,35 198,40 L 196,60 C 168,62 140,62 112,60 C 68,60 22,56 14,44 Z"/><g class="whale-pectoral-group"><path fill="var(--w-body)" d="M 70,55 C 82,65 94,75 102,83 C 96,87 86,85 78,76 C 72,68 69,60 70,55 Z"/></g><g class="whale-tail-group"><path fill="var(--w-body)" d="M 194,39 C 206,42 216,45 226,48 C 234,44 244,39 254,37 C 249,46 246,52 245,56 C 249,61 255,68 261,75 C 249,73 236,68 224,60 C 214,61 204,61 194,60 Z"/></g></g>
+    <g id="engraved-beluga"><path fill="var(--w-body)" d="M 10,44 C 12,30 24,24 44,24 C 82,22 128,24 172,34 C 182,36 192,38 202,41 L 200,60 C 174,61 148,61 122,60 C 74,61 26,58 14,52 C 9,49 9,47 10,44 Z"/><g class="whale-pectoral-group"><path fill="var(--w-body)" d="M 84,56 C 94,64 104,72 110,79 C 104,83 96,81 90,73 C 85,67 83,60 84,56 Z"/></g><g class="whale-tail-group"><path fill="var(--w-body)" d="M 198,40 C 210,43 220,46 230,49 C 238,45 246,40 254,38 C 250,46 247,52 246,56 C 250,61 255,67 260,73 C 249,71 237,66 226,59 C 217,60 208,60 198,60 Z"/></g></g>
+  </defs></svg>
+
+  <header class="site-nav">
+    <a class="nav-brand" data-nav-target="home"><svg width="26" height="26" viewBox="0 0 100 108" fill="var(--indigo)"><use href="#flukeAbyssLogoSymbol"/></svg><span>FLUKE &amp; ABYSS</span></a>
+    <button class="nav-toggle" id="navToggle" type="button">MENU ☰</button>
+    <nav class="nav-menu" id="navMenu">
+      <button type="button" class="nav-link active" data-nav-target="home">00 / 序章</button>
+      <button type="button" class="nav-link" data-nav-target="simulator">01 / 鯨群模擬</button>
+      <button type="button" class="nav-link" data-nav-target="anatomy">02 / 圓盤圖鑑</button>
+      <button type="button" class="nav-link" data-nav-target="acoustics">03 / 聲納實驗</button>
+      <button type="button" class="nav-link" data-nav-target="whalefall">04 / 百年鯨落</button>
+      <button class="nav-pill-btn" id="themeToggleBtn" type="button">◐ DARK MODE</button>
+      <button class="nav-pill-btn" id="audioToggleBtn" type="button">◎ SONG: OFF</button>
+    </nav>
+  </header>
+
+  <main class="page-view is-active" id="page-home">
+    <section class="container hero-asymmetric">
+      <div>
+        <span class="mono-tag tag-indigo">CETACEAN ECOLOGY &amp; GEOMETRIC ARCHIVE</span>
+        <h1 class="oversized-hero-title">FLUKE<span class="outline-word">&amp; ABYSS</span></h1>
+        <p style="font-size:16px;max-width:520px;color:var(--ink-secondary);margin-bottom:28px;">打破方框的深海生物誌：結合十一大版畫刻線鯨豚剪影、圓形聲納輪盤圖鑑、深海環境鯨歌交響、體型比例尺與四千公尺鯨落碳匯循環。</p>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;"><a href="#bentoDirectory" class="editorial-btn editorial-btn-outline magnetic-btn">進入 Bento 檔案索引</a></div>
+      </div>
+      <div class="hero-collage-box" id="heroCollageCard">
+        <button type="button" class="overlap-badge-corner" id="heroLogoTrigger" title="點擊發送聲納脈衝與鯨歌"><svg width="46" height="50" viewBox="0 0 100 108" fill="#fff"><use href="#flukeAbyssLogoSymbol"/></svg></button>
+        <div class="overlap-whale-left whale-art" id="heroOverlapWhale"><svg viewBox="0 0 385 95" width="100%"><use href="#engraved-blue-whale"/></svg></div>
+        <div style="display:flex;justify-content:space-between;font-family:'Space Mono',monospace;font-size:11px;"><span>SPECIMEN // 01–11</span><span>DEPTH: 0M — 4,000M</span></div>
+        <div style="margin-top:auto;padding-top:140px;"><div class="serif-display" style="font-size:20px;font-weight:900;margin-bottom:6px;">一鯨落，萬物生</div><p style="font-size:13.5px;color:var(--ink-secondary);">當巨鯨沉入無光深淵，15–40 Hz 的低頻次聲波仍在克萊因藍洋流中迴盪，開啟長達百年的深海生命循環。</p></div>
+      </div>
+    </section>
+
+    <div class="kinetic-marquee"><div class="marquee-track"><span>✦ FLUKE &amp; ABYSS ARCHIVE</span><span>✦ 十一大鯨豚版畫剪影模擬</span><span>✦ 15HZ–2000HZ 深海聲納共振</span><span>✦ WHALE FALL 百年藍碳循環</span><span>✦ FLUKE &amp; ABYSS ARCHIVE</span><span>✦ 十一大鯨豚版畫剪影模擬</span><span>✦ 15HZ–2000HZ 深海聲納共振</span><span>✦ WHALE FALL 百年藍碳循環</span></div></div>
+
+    <section class="section-block" id="bentoDirectory">
+      <div class="container">
+        <span class="mono-tag tag-indigo">BENTO ARCHIVE // FOUR CHAPTERS</span>
+        <h2 class="serif-display" style="font-size:clamp(28px,4vw,44px);font-weight:900;">四大深海探索便當盒</h2>
+        <div class="bento-grid">
+          <article class="glass-bento-card bento-span-7 tilt-card"><div><div class="bento-big-num">01</div><span class="mono-tag tag-indigo">LIVE SILHOUETTE OCEAN</span><h3 style="font-size:24px;font-weight:900;margin-bottom:10px;">深海鯨群全景剪影模擬器</h3><p style="font-size:14.5px;color:var(--ink-secondary);max-width:460px;margin-bottom:22px;">觀察 11 種版畫刻線鯨豚向前巡游，點擊發出專屬聲音，開啟比例尺即可對比人類與雙層巴士長度。</p></div><div><button type="button" class="editorial-btn magnetic-btn" data-nav-target="simulator">開啟 01 鯨群模擬器 →</button></div><svg class="bento-bg-whale whale-art" viewBox="0 0 385 95"><use href="#engraved-blue-whale"/></svg></article>
+          <article class="glass-bento-card bento-span-5 tilt-card"><div><div class="bento-big-num">02</div><span class="mono-tag tag-indigo">ROTARY COMPASS ARCHIVE</span><h3 style="font-size:24px;font-weight:900;margin-bottom:10px;">圓形聲納鯨豚輪盤圖鑑</h3><p style="font-size:14.5px;color:var(--ink-secondary);margin-bottom:22px;">轉動圓形聲納羅盤點選物種，鯨魚將優雅游至舞台中央定位後浮現生態檔案。</p></div><div><button type="button" class="editorial-btn magnetic-btn" data-nav-target="anatomy">進入 02 圓盤圖鑑 →</button></div><svg class="bento-bg-whale whale-art" viewBox="0 0 305 100"><use href="#engraved-humpback"/></svg></article>
+          <article class="glass-bento-card bento-span-5 tilt-card"><div><div class="bento-big-num">03</div><span class="mono-tag tag-indigo">ACOUSTIC SONAR</span><h3 style="font-size:24px;font-weight:900;margin-bottom:10px;">深海聲納與即時示波器</h3><p style="font-size:14.5px;color:var(--ink-secondary);margin-bottom:22px;">調整 15Hz–2000Hz 聲波滑桿觀看即時波形變化，並使用三軌開關混音深海環境音。</p></div><div><button type="button" class="editorial-btn magnetic-btn" data-nav-target="acoustics">進入 03 聲納實驗室 →</button></div><svg class="bento-bg-whale whale-art" viewBox="0 0 270 98"><use href="#engraved-orca"/></svg></article>
+          <article class="glass-bento-card bento-span-7 tilt-card"><div><div class="bento-big-num">04</div><span class="mono-tag tag-indigo">WHALE FALL &amp; BLUE CARBON</span><h3 style="font-size:24px;font-weight:900;margin-bottom:10px;">鯨落四階段與百年碳匯循環</h3><p style="font-size:14.5px;color:var(--ink-secondary);max-width:480px;margin-bottom:22px;">追蹤巨鯨沉入 4,000 公尺深海後的四個百年演替階段，搭配下方深海海床覓食生態動態舞台。</p></div><div><button type="button" class="editorial-btn magnetic-btn" data-nav-target="whalefall">進入 04 鯨落檔案 →</button></div><svg class="bento-bg-whale whale-art" viewBox="0 0 326 75"><use href="#engraved-sperm-whale"/></svg></article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="page-view" id="page-simulator">
+    <div class="section-block"><div class="container">
+      <span class="mono-tag tag-indigo">CHAPTER 01 // INTERACTIVE SILHOUETTE OCEAN</span>
+      <h1 class="serif-display" style="font-size:clamp(28px,4vw,46px);font-weight:900;">深海鯨群全景剪影模擬器（11 大物種）</h1>
+      <p style="max-width:760px;margin-top:8px;color:var(--ink-secondary);">點擊游動中的鯨豚可聽見牠的專屬叫聲並切換檔案；移至鯨魚上方會顯示雙層巴士／成人體型對比換算：</p>
+      <div class="depth-filter-bar">
+        <button type="button" class="depth-chip-btn active" data-ocean-depth="sunlight">☀️ 01. 表層透光帶（0–200m）</button>
+        <button type="button" class="depth-chip-btn" data-ocean-depth="twilight">🌊 02. 中層暮光帶（200–1000m / 靛藍）</button>
+        <button type="button" class="depth-chip-btn" data-ocean-depth="abyss">🌑 03. 無光深淵帶（1000m+ / 極夜黑）</button>
+        <button type="button" class="depth-chip-btn" id="toggleGridBtn">📐 比例尺格線：OFF</button>
+      </div>
+      <div class="ocean-sim-layout">
+        <div class="ocean-viewport depth-sunlight" id="oceanViewport">
+          <div class="ocean-grid-lines" id="oceanGridLines"></div>
+          <div class="scale-ref-diver"><svg width="16" height="16" viewBox="0 0 24 24" fill="var(--indigo)"><circle cx="12" cy="5" r="3"/><path d="M10 9h4l2 6h-2l-1 6h-2l-1-6H8z"/></svg><span>人類比例尺（1.8m）</span></div>
+          <div class="scale-compare-toast" id="scaleCompareToast"></div>
+          <div class="swimming-whale-unit is-selected" data-whale-id="blue" style="top:3%;--swim-dur:36s;--swim-delay:-5s;"><svg width="285" height="74" viewBox="0 0 385 95"><use href="#engraved-blue-whale"/></svg></div>
+          <div class="swimming-whale-unit" data-whale-id="fin" style="top:12%;--swim-dur:31s;--swim-delay:-21s;"><svg width="240" height="60" viewBox="0 0 350 80"><use href="#engraved-fin-whale"/></svg></div>
+          <div class="swimming-whale-unit" data-whale-id="right" style="top:21%;--swim-dur:33s;--swim-delay:-14s;"><svg width="215" height="64" viewBox="0 0 320 88"><use href="#engraved-right-whale"/></svg></div>
+          <div class="swimming-whale-unit" data-whale-id="humpback" style="top:30%;--swim-dur:29s;--swim-delay:-2s;"><svg width="215" height="76" viewBox="0 0 305 100"><use href="#engraved-humpback"/></svg></div>
+          <div class="swimming-whale-unit" data-whale-id="gray" style="top:40%;--swim-dur:27s;--swim-delay:-17s;"><svg width="195" height="56" viewBox="0 0 298 76"><use href="#engraved-gray-whale"/></svg></div>
+          <div class="swimming-whale-unit" data-whale-id="orca" style="top:48%;--swim-dur:21s;--swim-delay:-9s;"><svg width="175" height="68" viewBox="0 0 270 98"><use href="#engraved-orca"/></svg></div>
+          <div class="swimming-whale-unit" data-whale-id="narwhal" style="top:58%;--swim-dur:24s;--swim-delay:-23s;"><svg width="185" height="52" viewBox="0 0 300 76"><use href="#engraved-narwhal"/></svg></div>
+          <div class="swimming-whale-unit" data-whale-id="pilot" style="top:66%;--swim-dur:23s;--swim-delay:-12s;"><svg width="165" height="60" viewBox="0 0 270 90"><use href="#engraved-pilot-whale"/></svg></div>
+          <div class="swimming-whale-unit" data-whale-id="beluga" style="top:75%;--swim-dur:22s;--swim-delay:-6s;"><svg width="150" height="54" viewBox="0 0 270 88"><use href="#engraved-beluga"/></svg></div>
+          <div class="swimming-whale-unit" data-whale-id="sperm" style="top:83%;--swim-dur:32s;--swim-delay:-19s;"><svg width="225" height="58" viewBox="0 0 326 75"><use href="#engraved-sperm-whale"/></svg></div>
+          <div class="swimming-whale-unit" data-whale-id="bowhead" style="top:90%;--swim-dur:34s;--swim-delay:-10s;"><svg width="205" height="60" viewBox="0 0 300 86"><use href="#engraved-bowhead"/></svg></div>
+        </div>
+        <aside class="sim-inspector-card">
+          <div>
+            <span class="mono-tag tag-indigo" id="simTaxonTag">MYSTICETI // 鬚鯨亞目 · 鬚鯨科</span>
+            <div style="font-family:'Cinzel Decorative',serif;font-size:12.5px;color:var(--indigo-hi);margin-bottom:4px;" id="simEnTitle">BALAENOPTERA MUSCULUS</div>
+            <h2 id="simZhTitle" style="font-size:26px;font-weight:900;margin-bottom:12px;">藍鯨（Blue Whale）</h2>
+            <p id="simBioDesc" style="font-size:14.5px;color:var(--ink-secondary);margin-bottom:18px;">地球史上已知體型最龐大的生物，體長可達 30 公尺、體重超過 170 公噸。張口濾食磷蝦時，腹部 80–100 條咽喉摺溝如手風琴般展開，並能發出傳播數百公里的極低頻次聲波。</p>
+            <div style="border-top:1px solid var(--border-subtle);padding-top:14px;display:grid;gap:8px;font-size:13.5px;">
+              <div><strong>最大體長：</strong><span id="simLength">24 – 30 公尺</span></div>
+              <div><strong>棲息水層：</strong><span id="simZone">表層透光帶至 500 公尺深海</span></div>
+              <div><strong>剪影特徵：</strong><span id="simFeature">張口白色鯨鬚板、密集咽喉刻線、微小後置背鰭</span></div>
+            </div>
+            <div class="voice-play-row">
+              <button type="button" class="editorial-btn editorial-btn-outline" id="playSelectedWhaleVoice" style="padding:8px 14px;font-size:12px;">♪ 聆聽牠的聲音</button>
+              <div class="mini-wave-bars" id="simWaveBars"><span></span><span></span><span></span><span></span></div>
+            </div>
+          </div>
+          <div style="margin-top:20px;padding-top:12px;border-top:1px dashed var(--indigo);font-size:12px;color:var(--indigo-hi);">💡 點擊左側游動中的鯨魚可即時切換檔案與聲音</div>
+        </aside>
+      </div>
+      <div style="margin-top:34px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+        <button type="button" class="editorial-btn editorial-btn-outline magnetic-btn" data-nav-target="home">← 返回 00 序章首頁</button>
+        <button type="button" class="editorial-btn magnetic-btn" data-nav-target="anatomy">下一章：02 圓形鯨豚輪盤 →</button>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="page-view" id="page-anatomy">
+    <div class="section-block"><div class="container">
+      <span class="mono-tag tag-indigo">CHAPTER 02 // ROTARY SONAR SPECIES COMPASS</span>
+      <h1 class="serif-display" style="font-size:clamp(28px,4vw,46px);font-weight:900;">各類鯨魚圓形輪盤圖鑑</h1>
+      <div class="circular-archive-layout">
+        <div class="rotary-wheel-stage" id="rotaryWheelStage">
+          <div class="rotary-outer-ring"></div><div class="rotary-inner-ring"></div><div class="rotary-active-pointer" aria-hidden="true"></div><div class="rotary-disc" id="rotaryDisc"></div>
+          <div class="rotary-center-hub">
+            <span style="font-family:'Space Mono',monospace;font-size:10px;color:var(--indigo-hi);font-weight:700;" id="rotaryCounter">01 / 11</span>
+            <strong style="font-size:15px;font-weight:900;margin-top:2px;" id="rotaryCenterName">藍鯨</strong>
+            <div class="rotary-hub-controls"><button type="button" class="rotary-step-btn" id="rotaryPrevBtn">↺</button><button type="button" class="rotary-step-btn" id="rotaryNextBtn">↻</button></div>
+          </div>
+        </div>
+        <div class="specimen-arrival-stage">
+          <div class="arrival-water-lane whale-art"><div class="arriving-whale-actor is-swimming-in" id="arrivingWhaleActor"><svg id="spSpotSvg" viewBox="0 0 385 95" width="100%" height="135"><use id="spSpotUse" href="#engraved-blue-whale"/></svg></div></div>
+          <div class="arrival-bio-content is-bio-visible" id="arrivalBioContent">
+            <span class="mono-tag tag-indigo" id="spSpotTaxon">MYSTICETI // 鬚鯨亞目 · 鬚鯨科</span>
+            <div style="font-family:'Cinzel Decorative',serif;font-size:13px;color:var(--indigo-hi);margin-bottom:4px;" id="spSpotEn">BALAENOPTERA MUSCULUS</div>
+            <h2 id="spSpotZh" style="font-size:28px;font-weight:900;margin-bottom:12px;">藍鯨（Blue Whale）</h2>
+            <p id="spSpotDesc" style="font-size:15px;color:var(--ink-secondary);margin-bottom:18px;">地球史上已知體型最龐大的生物，體長可達 30 公尺、體重超過 170 公噸。張口濾食磷蝦時，腹部 80–100 條咽喉摺溝如手風琴般展開，並能發出傳播數百公里的極低頻次聲波。</p>
+            <div style="display:flex;gap:24px;flex-wrap:wrap;font-size:13.5px;border-top:1px solid var(--border-subtle);padding-top:14px;"><div><strong>體長紀錄：</strong><span id="spSpotLen">24 – 30 公尺</span></div><div><strong>棲息海域：</strong><span id="spSpotZone">全球各大洋（極地至熱帶）</span></div></div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:38px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+        <button type="button" class="editorial-btn editorial-btn-outline magnetic-btn" data-nav-target="simulator">← 上一章：01 鯨群模擬器</button>
+        <button type="button" class="editorial-btn magnetic-btn" data-nav-target="acoustics">下一章：03 聲納與鯨歌 →</button>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="page-view" id="page-acoustics">
+    <div class="section-block"><div class="container">
+      <span class="mono-tag tag-indigo">CHAPTER 03 // BIOACOUSTICS &amp; SONAR</span>
+      <h1 class="serif-display" style="font-size:clamp(28px,4vw,46px);font-weight:900;">深海聲納與跨洋鯨歌實驗室</h1>
+      <p style="max-width:740px;margin-top:10px;color:var(--ink-secondary);">調整頻率滑桿觀看即時聲波示波器變化，使用下方三軌開關混音深海環境白噪音：</p>
+      <div class="sonar-lab-grid">
+        <div class="sonar-visualizer-box"><svg viewBox="0 0 360 360" width="100%" height="auto"><circle class="sonar-wave-circle" cx="180" cy="180" r="45" fill="none" stroke="#0B28F5" stroke-width="1.5"/><circle class="sonar-wave-circle" cx="180" cy="180" r="85" fill="none" stroke="#0B28F5" stroke-width="1.5" stroke-dasharray="6 4"/><circle class="sonar-wave-circle" cx="180" cy="180" r="125" fill="none" stroke="#2B47FF" stroke-width="1.5"/><circle class="sonar-wave-circle" cx="180" cy="180" r="160" fill="none" stroke="#ffffff" stroke-width="1" stroke-dasharray="3 6" opacity="0.5"/><use href="#flukeAbyssLogoSymbol" transform="translate(130,126) scale(1)" fill="#0B28F5"/></svg></div>
+        <div class="glass-bento-card"><div>
+          <div style="display:flex;justify-content:space-between;align-items:center;"><span class="mono-tag">FREQUENCY TUNER</span><strong id="freqReadout" style="font-family:'Space Mono',monospace;font-size:24px;color:var(--indigo-hi);">120 Hz</strong></div>
+          <input type="range" id="freqSlider" class="freq-slider" min="15" max="2000" value="120">
+          <p id="freqModeLabel" style="font-weight:700;margin-bottom:8px;">模式：座頭鯨「求偶與社群複雜旋律鯨歌」</p>
+          <canvas id="sonarOscilloscope" class="oscilloscope-canvas" width="480" height="105"></canvas>
+          <div class="mixer-row">
+            <button type="button" class="mixer-toggle-btn is-on" data-mix="wave">🌊 深海海浪</button>
+            <button type="button" class="mixer-toggle-btn is-on" data-mix="pad">🎵 環境和弦</button>
+            <button type="button" class="mixer-toggle-btn is-on" data-mix="chime">💧 水滴泛音</button>
+          </div>
+          <button type="button" id="emitSonarBtn" class="editorial-btn magnetic-btn">✦ 發送聲納脈衝波紋（PING SONAR）</button>
+        </div></div>
+      </div>
+      <div style="margin-top:34px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+        <button type="button" class="editorial-btn editorial-btn-outline magnetic-btn" data-nav-target="anatomy">← 上一章：02 圓盤圖鑑</button>
+        <button type="button" class="editorial-btn magnetic-btn" data-nav-target="whalefall">下一章：04 鯨落百年循環 →</button>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="page-view" id="page-whalefall">
+    <div class="section-block"><div class="container">
+      <span class="mono-tag tag-indigo">CHAPTER 04 // WHALE FALL &amp; BLUE CARBON</span>
+      <h1 class="serif-display" style="font-size:clamp(28px,4vw,46px);font-weight:900;">鯨落（Whale Fall）與深海百年碳匯</h1>
+      <div class="depth-timeline">
+        <button type="button" class="depth-step-btn active" data-fall-stage="0"><span style="font-family:'Space Mono';font-size:11px;display:block;">STAGE 01 // 0–2 YRS</span><strong>行動清道夫期</strong></button>
+        <button type="button" class="depth-step-btn" data-fall-stage="1"><span style="font-family:'Space Mono';font-size:11px;display:block;">STAGE 02 // 2–4.5 YRS</span><strong>機會主義者期</strong></button>
+        <button type="button" class="depth-step-btn" data-fall-stage="2"><span style="font-family:'Space Mono';font-size:11px;display:block;">STAGE 03 // 50–100 YRS</span><strong>化能自營硫化期</strong></button>
+        <button type="button" class="depth-step-btn" data-fall-stage="3"><span style="font-family:'Space Mono';font-size:11px;display:block;">STAGE 04 // 100+ YRS</span><strong>礁岩殘骸期</strong></button>
+      </div>
+      <div class="fall-detail-panel">
+        <div>
+          <span id="wfDepthTag" class="mono-tag tag-indigo">0M → 2,000M // 沉降啟程</span>
+          <h2 id="wfStageTitle" style="font-size:26px;font-weight:900;margin-bottom:12px;">第一階段：行動清道夫期（Mobile-Scavenger Stage）</h2>
+          <p id="wfDetail" style="font-size:15.5px;color:var(--ink-secondary);margin-bottom:20px;">當巨鯨在海洋表層結束生命並緩緩沉入無光深淵，盲鰻、睡鯊、深海巨型等足類與螃蟹會迅速聚集，在數個月內消耗掉鯨屍上約 90% 的軟組織，將表層的龐大能量直接輸送至貧瘠的海床。</p>
+          <div style="border-top:1px solid var(--border-subtle);padding-top:14px;display:flex;gap:24px;flex-wrap:wrap;font-size:13.5px;"><strong id="wfDuration" style="color:var(--indigo-hi);">持續時間：數個月至 2 年</strong><strong id="wfCarbon">單頭大型鯨魚平均封存約 33 公噸二氧化碳</strong></div>
+        </div>
+        <div style="text-align:center;"><svg viewBox="0 0 300 300" width="230" height="230"><circle cx="150" cy="150" r="120" fill="#101218"/><circle cx="150" cy="150" r="95" fill="none" stroke="#0B28F5" stroke-width="1.5" stroke-dasharray="5 5"/><path d="M150 42 Q162 138 258 150 Q162 162 150 258 Q138 162 42 150 Q138 138 150 42 Z" fill="#0B28F5"/><use href="#flukeAbyssLogoSymbol" transform="translate(115,112) scale(0.7)" fill="#fff"/></svg></div>
+      </div>
+      <div class="whalefall-diorama-box">
+        <div class="diorama-hud-bar"><span id="dioramaStageCaption">STAGE 01 // 巡游鯨豚掠過海床上方，盲鰻與深海清道夫聚集覓食</span><span>ABYSSAL BENTHIC FEEDING FEED</span></div>
+        <svg viewBox="0 0 900 270" width="100%" height="100%" preserveAspectRatio="xMidYMax slice">
+          <path d="M 0,218 Q 220,198 450,214 T 900,208 L 900,270 L 0,270 Z" fill="#0f1733"/><path d="M 0,232 Q 260,220 520,235 T 900,226 L 900,270 L 0,270 Z" fill="#080c1c"/>
+          <g fill="#5b76ff"><circle class="abyss-bubble" cx="340" cy="210" r="2.5" style="--b-dur:4.2s;--b-delay:0s;"/><circle class="abyss-bubble" cx="415" cy="205" r="3.2" style="--b-dur:5.1s;--b-delay:-1.4s;"/><circle class="abyss-bubble" cx="485" cy="212" r="2.2" style="--b-dur:3.9s;--b-delay:-2.6s;"/><circle class="abyss-bubble" cx="545" cy="208" r="2.8" style="--b-dur:4.8s;--b-delay:-0.9s;"/></g>
+          <g class="foraging-whale-cruiser" style="--w-body:#2e4aff;--w-detail:#070a14;"><use id="dioramaCruisingWhale" href="#engraved-pilot-whale" transform="scale(0.68)"/></g>
+          <g id="dioramaStage0"><g transform="translate(310,168) scale(0.75)" style="--w-body:#1c295c;--w-detail:#4e69e8;"><use href="#engraved-humpback"/></g><g class="scavenger-fish-a" fill="#6b85ff"><use href="#ambient-small-fish" transform="translate(345,165) scale(0.85)"/><use href="#ambient-small-fish" transform="translate(390,152) scale(0.75)"/></g><g class="scavenger-fish-b" fill="#fff" opacity="0.75"><use href="#ambient-small-fish" transform="translate(510,174) scale(-0.8,0.8)"/><use href="#ambient-small-fish" transform="translate(475,158) scale(-0.7,0.7)"/></g><path class="scavenger-eel-c" d="M 380,214 Q 395,204 410,214 T 440,214" fill="none" stroke="#8ea2ff" stroke-width="3" stroke-linecap="round"/></g>
+          <g id="dioramaStage1" style="display:none;"><g transform="translate(320,176)" stroke="#5b76ff" stroke-width="2.2" fill="none"><path d="M 20,28 Q 130,8 250,26"/><path d="M 55,18 Q 50,36 62,42 M 75,15 Q 70,36 82,42 M 95,14 Q 90,36 102,42 M 115,15 Q 110,36 122,42 M 135,17 Q 130,36 142,42 M 155,19 Q 150,35 162,40"/></g><g class="scavenger-fish-a" fill="#8ea2ff"><use href="#ambient-small-fish" transform="translate(360,168) scale(0.75)"/><use href="#ambient-small-fish" transform="translate(455,172) scale(-0.75,0.75)"/></g></g>
+          <g id="dioramaStage2" style="display:none;"><g transform="translate(320,180)" stroke="#8ea2ff" stroke-width="2" fill="none"><path d="M 25,26 Q 130,10 245,24"/><path d="M 60,18 L 56,38 M 82,16 L 78,38 M 104,15 L 100,38 M 126,15 L 122,38 M 148,17 L 144,38 M 170,19 L 166,38"/></g><g transform="translate(382,194)"><path class="osedax-plume" d="M 0,0 C -8,-14 -4,-24 0,-28 C 4,-24 8,-14 0,0 Z" fill="#2e4aff"/><path class="osedax-plume" d="M 16,2 C 8,-16 12,-28 16,-32 C 20,-28 24,-16 16,2 Z" fill="#7e94ff"/><path class="osedax-plume" d="M 34,0 C 26,-14 30,-24 34,-28 C 38,-24 42,-14 34,0 Z" fill="#2e4aff"/><path class="osedax-plume" d="M 52,2 C 44,-16 48,-28 52,-32 C 56,-28 60,-16 52,2 Z" fill="#fff" opacity="0.85"/></g></g>
+          <g id="dioramaStage3" style="display:none;"><g transform="translate(320,182)" stroke="#fff" stroke-width="2" opacity="0.85" fill="none"><path d="M 30,24 Q 130,12 235,22"/><path d="M 68,18 L 65,36 M 92,16 L 89,36 M 116,15 L 113,36 M 140,16 L 137,36 M 164,18 L 161,36"/></g><g stroke="#4f6bff" stroke-width="2" fill="none" transform="translate(395,196)"><path class="osedax-plume" d="M 0,0 L 0,-26 M 0,-12 L -10,-22 M 0,-16 L 10,-25"/><path class="osedax-plume" d="M 48,2 L 48,-28 M 48,-14 L 38,-24 M 48,-18 L 58,-26"/></g></g>
+        </svg>
+      </div>
+      <div style="margin-top:34px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+        <button type="button" class="editorial-btn editorial-btn-outline magnetic-btn" data-nav-target="acoustics">← 上一章：03 聲納與鯨歌</button>
+        <button type="button" class="editorial-btn magnetic-btn" data-nav-target="home">返回 00 序章首頁 ✦</button>
+      </div>
+    </div></div>
+  </section>
+
+  <div class="depth-hud-meter" aria-hidden="true"><span>0m</span><div class="depth-hud-track"><div class="depth-hud-fill" id="depthHudFill"></div></div><span>4000m</span><div class="depth-hud-readout" id="depthHudText">0m · 透光帶</div></div>
+
+  <footer class="site-footer"><div class="container footer-grid">
+    <div><div class="nav-brand" style="color:inherit;margin-bottom:6px;"><svg width="24" height="24" viewBox="0 0 100 108" fill="var(--indigo)"><use href="#flukeAbyssLogoSymbol"/></svg><span>FLUKE &amp; ABYSS</span></div><p style="font-size:12.5px;opacity:0.72;">CETACEAN ECOLOGY &amp; MODERN GEOMETRIC ARCHIVE</p></div>
+    <div class="footer-links"><button type="button" data-nav-target="home">00 / HOME</button><button type="button" data-nav-target="simulator">01 / SIMULATOR</button><button type="button" data-nav-target="anatomy">02 / SPECIES</button><button type="button" data-nav-target="acoustics">03 / ACOUSTICS</button><button type="button" data-nav-target="whalefall">04 / WHALE FALL</button></div>
+  </div></footer>
+
+  <script>
+    (function(){
+      const c=document.getElementById('cursorParticleCanvas'),ctx=c.getContext('2d');
+      let w=c.width=innerWidth,h=c.height=innerHeight,ps=[],P=['rgba(11,40,245,','rgba(54,81,255,','rgba(130,152,255,','rgba(255,255,255,'],lx=null,ly=null;
+      addEventListener('resize',()=>{w=c.width=innerWidth;h=c.height=innerHeight;});
+      function sp(x,y,vx=0,vy=0,b=false){if(ps.length>140)ps.shift();const a=Math.random()*Math.PI*2,s=b?.8+Math.random()*2:.15+Math.random()*.6;ps.push({x:x+(Math.random()-.5)*8,y:y+(Math.random()-.5)*8,vx:Math.cos(a)*s+vx*.14,vy:Math.sin(a)*s+vy*.14-.26,sz:b?2+Math.random()*3.5:1.6+Math.random()*3.2,al:b?.9:.45+Math.random()*.4,dc:.009+Math.random()*.008,wp:Math.random()*Math.PI*2,ws:.03+Math.random()*.04,col:P[Math.floor(Math.random()*P.length)],rg:Math.random()<.25});}
+      addEventListener('pointermove',e=>{const vx=lx!==null?e.clientX-lx:0,vy=ly!==null?e.clientY-ly:0;lx=e.clientX;ly=e.clientY;for(let i=0;i<Math.min(4,Math.max(1,Math.floor(Math.hypot(vx,vy)/7)));i++)sp(e.clientX,e.clientY,vx,vy);},{passive:true});
+      addEventListener('pointerdown',e=>{for(let i=0;i<12;i++)sp(e.clientX,e.clientY,0,0,true);},{passive:true});
+      (function loop(){ctx.clearRect(0,0,w,h);for(let i=ps.length-1;i>=0;i--){const p=ps[i];p.wp+=p.ws;p.vx*=.965;p.vy=p.vy*.965-.012;p.x+=p.vx+Math.sin(p.wp)*.35;p.y+=p.vy;p.al-=p.dc;p.sz*=.992;if(p.al<=.01||p.sz<=.3){ps.splice(i,1);continue;}ctx.beginPath();ctx.arc(p.x,p.y,p.sz,0,Math.PI*2);if(p.rg){ctx.strokeStyle=p.col+p.al.toFixed(3)+')';ctx.lineWidth=1.1;ctx.stroke();}else{ctx.fillStyle=p.col+p.al.toFixed(3)+')';ctx.fill();}}requestAnimationFrame(loop);})();
+    })();
+
+    const themeBtn=document.getElementById('themeToggleBtn');
+    themeBtn.addEventListener('click',()=>{const h=document.documentElement,n=h.getAttribute('data-theme')==='light'?'dark':'light';h.setAttribute('data-theme',n);themeBtn.textContent=n==='dark'?'☀ LIGHT MODE':'◐ DARK MODE';});
+    document.querySelectorAll('.magnetic-btn').forEach(b=>{b.addEventListener('mousemove',e=>{const r=b.getBoundingClientRect();b.style.transform=`translate(${((e.clientX-r.left-r.width/2)*.22).toFixed(1)}px,${((e.clientY-r.top-r.height/2)*.22).toFixed(1)}px)`;});b.addEventListener('mouseleave',()=>b.style.transform='translate(0,0)');b.addEventListener('click',e=>{const r=b.getBoundingClientRect(),w=document.createElement('span'),s=Math.max(r.width,r.height);w.className='btn-ripple-wave';w.style.width=w.style.height=`${s}px`;w.style.left=`${e.clientX-r.left-s/2}px`;w.style.top=`${e.clientY-r.top-s/2}px`;b.appendChild(w);setTimeout(()=>w.remove(),680);});});
+    document.querySelectorAll('.tilt-card').forEach(c=>{c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;c.style.transform=`perspective(900px) rotateX(${(-py*7).toFixed(2)}deg) rotateY(${(px*7).toFixed(2)}deg) translateY(-4px)`;});c.addEventListener('mouseleave',()=>c.style.transform='');});
+    const hw=document.getElementById('heroOverlapWhale');addEventListener('mousemove',e=>{if(hw)hw.style.transform=`translate(${((e.clientX/innerWidth-.5)*-22).toFixed(1)}px,${((e.clientY/innerHeight-.5)*-16).toFixed(1)}px) rotate(-4deg)`;},{passive:true});
+
+    const WHALE_LIST=[
+      {id:'blue',short:'藍鯨',taxon:'MYSTICETI // 鬚鯨亞目 · 鬚鯨科',en:'BALAENOPTERA MUSCULUS',zh:'藍鯨（Blue Whale）',desc:'地球史上已知體型最龐大的生物，體長可達 30 公尺、體重超過 170 公噸。張口濾食磷蝦時，腹部 80–100 條咽喉摺溝如手風琴般展開，並能發出傳播數百公里的極低頻次聲波。',length:'24 – 30 公尺',zone:'表層透光帶至 500 公尺深海',feature:'張口白色鯨鬚板、密集咽喉刻線、微小後置背鰭',sym:'#engraved-blue-whale',vb:'0 0 385 95',freq:42,high:false,comp:'藍鯨（約 30m）≈ 2.5 輛雙層巴士的長度'},
+      {id:'humpback',short:'座頭鯨',taxon:'MYSTICETI // 鬚鯨亞目 · 鬚鯨科',en:'MEGAPTERA NOVAEANGLIAE',zh:'座頭鯨（Humpback Whale）',desc:'以長達體長三分之一的翼狀胸鰭、躍身擊浪特技與結構複雜的「鯨歌」聞名。雄鯨在繁殖季會唱出長達數十分鐘、並逐年演變的旋律。',length:'12 – 16 公尺',zone:'全球各大洋（極地覓食、熱帶繁殖）',feature:'超長瘤狀前緣胸鰭、駝峰狀小背鰭',sym:'#engraved-humpback',vb:'0 0 305 100',freq:165,high:true,comp:'座頭鯨（約 14m）≈ 1.2 輛雙層巴士的長度'},
+      {id:'sperm',short:'抹香鯨',taxon:'ODONTOCETI // 齒鯨亞目 · 抹香鯨科',en:'PHYSETER MACROCEPHALUS',zh:'抹香鯨（Sperm Whale）',desc:'體型最大的齒鯨，巨大方形頭部占體長三分之一，內部充滿液態鯨腦油作為精密聲納透鏡，能閉氣深潛超過 2,200 公尺獵捕大王烏賊。',length:'15 – 18 公尺',zone:'2,000 公尺以上深海峽谷',feature:'巨大方形頭部、窄小下顎、背部低矮駝峰',sym:'#engraved-sperm-whale',vb:'0 0 326 75',freq:110,high:false,comp:'抹香鯨（約 17m）≈ 1.4 輛雙層巴士的長度'},
+      {id:'orca',short:'虎鯨',taxon:'ODONTOCETI // 齒鯨亞目 · 海豚科',en:'ORCINUS ORCA',zh:'虎鯨（Orca / Killer Whale）',desc:'海洋中的頂級掠食者，擁有嚴密的母系社會與世代傳承的獵食文化與方言。雄性成年虎鯨的三角形背鰭可高達 1.8 公尺。',length:'6 – 8 公尺',zone:'從極地浮冰區至熱帶海域皆有分布',feature:'高聳劍狀背鰭、眼後方白色橢圓斑與側腹白鞍斑',sym:'#engraved-orca',vb:'0 0 270 98',freq:340,high:true,comp:'虎鯨（約 7m）≈ 4 位成人接力躺平的長度'},
+      {id:'gray',short:'灰鯨',taxon:'MYSTICETI // 鬚鯨亞目 · 灰鯨科',en:'ESCHRICHTIUS ROBUSTUS',zh:'灰鯨（Gray Whale）',desc:'每年往返北極白令海與墨西哥下加利福尼亞之間，完成哺乳動物中最長的兩萬公里遷徙。體表常附著大量白色藤壺與鯨蝨。',length:'12 – 15 公尺',zone:'北太平洋沿岸淺海區',feature:'體表白色藤壺斑點、無背鰭、尾柄指節狀稜脊',sym:'#engraved-gray-whale',vb:'0 0 298 76',freq:95,high:false,comp:'灰鯨（約 13m）≈ 1.1 輛雙層巴士的長度'},
+      {id:'right',short:'露脊鯨',taxon:'MYSTICETI // 鬚鯨亞目 · 露脊鯨科',en:'EUBALAENA GLACIALIS',zh:'露脊鯨（Right Whale）',desc:'擁有極為厚實的圓滾體型與巨大拱形上顎，張口時露出長達 2.5 公尺的細密鯨鬚板，頭部與下顎邊緣佈滿獨一無二的白色角質瘤。',length:'14 – 18 公尺',zone:'溫帶沿岸大陸棚水域',feature:'巨大拱顎張口露長鬚、白色角質頭瘤、無背鰭',sym:'#engraved-right-whale',vb:'0 0 320 88',freq:78,high:false,comp:'露脊鯨（約 16m）≈ 1.3 輛雙層巴士的長度'},
+      {id:'bowhead',short:'弓頭鯨',taxon:'MYSTICETI // 鬚鯨亞目 · 露脊鯨科',en:'BALAENA MYSTICETUS',zh:'弓頭鯨（Bowhead Whale）',desc:'一生棲息於北極海域，擁有厚達 50 公分的脂肪層與全球最長（4 公尺）的鯨鬚板。巨大的三角形拱顱能頂破厚達 60 公分的極地海冰換氣。',length:'14 – 18 公尺',zone:'北極圈浮冰海域',feature:'巨大拱形頭骨、下巴與尾柄白色斑塊、無背鰭',sym:'#engraved-bowhead',vb:'0 0 300 86',freq:72,high:false,comp:'弓頭鯨（約 16m）≈ 1.3 輛雙層巴士的長度'},
+      {id:'narwhal',short:'一角鯨',taxon:'ODONTOCETI // 齒鯨亞目 · 一角鯨科',en:'MONODON MONOCEROS',zh:'一角鯨（Narwhal）',desc:'棲息於北極海域的神秘齒鯨，雄鯨左上顎犬齒會穿出上唇，螺旋生長成可達 3 公尺的長牙，內含千萬條神經末梢能感測海水鹽度與溫度。',length:'4 – 5.5 公尺（不含長牙）',zone:'北極圈深海與浮冰海域',feature:'前額筆直螺旋長牙、無背鰭',sym:'#engraved-narwhal',vb:'0 0 300 76',freq:410,high:true,comp:'一角鯨（含長牙約 8m）≈ 2 層樓高'},
+      {id:'beluga',short:'小白鯨',taxon:'ODONTOCETI // 齒鯨亞目 · 一角鯨科',en:'DELPHINAPTERUS LEUCAS',zh:'小白鯨（Beluga Whale）',desc:'為了適應北極冰層下游泳而完全退化背鰭，頸椎未癒合使牠能靈活轉頭，圓潤額隆可隨發聲改變形狀，能發出多變的啁啾聲。',length:'3.5 – 5.5 公尺',zone:'北極與亞北極沿岸及河口水域',feature:'圓潤額隆、無背鰭光滑曲線',sym:'#engraved-beluga',vb:'0 0 270 88',freq:480,high:true,comp:'小白鯨（約 4.5m）≈ 1 輛休旅車的長度'},
+      {id:'pilot',short:'領航鯨',taxon:'ODONTOCETI // 齒鯨亞目 · 海豚科',en:'GLOBICEPHALA MELAS',zh:'領航鯨（Pilot Whale）',desc:'具有極圓鼓的球狀額隆（Melon）與明顯向後彎曲的寬大背鰭，經常以數十至上百頭的緊密家族群體共同行動。',length:'5 – 6.5 公尺',zone:'溫帶與亞極地深水海域',feature:'球狀大額隆、寬大後彎背鰭、修長鐮刀胸鰭',sym:'#engraved-pilot-whale',vb:'0 0 270 90',freq:290,high:true,comp:'領航鯨（約 6m）≈ 3.3 位成人的高度'},
+      {id:'fin',short:'長鬚鯨',taxon:'MYSTICETI // 鬚鯨亞目 · 鬚鯨科',en:'BALAENOPTERA PHYSALUS',zh:'長鬚鯨（Fin Whale）',desc:'體型僅次於藍鯨的第二大動物，流線型身軀使牠成為海洋中的高速泳者（時速可達 40 公里）。下顎具有獨特的左右不對稱配色。',length:'20 – 26 公尺',zone:'全球遠洋溫帶至極地海域',feature:'極修長流線身軀、明顯靠後鐮刀背鰭、不對稱下顎',sym:'#engraved-fin-whale',vb:'0 0 350 80',freq:52,high:false,comp:'長鬚鯨（約 24m）≈ 2 輛雙層巴士的長度'}
+    ];
+    const WHALE_MAP=Object.fromEntries(WHALE_LIST.map(w=>[w.id,w]));
+
+    const pages=document.querySelectorAll('.page-view'),navLinks=document.querySelectorAll('.nav-link'),navMenu=document.getElementById('navMenu');
+    function switchPage(id){pages.forEach(p=>p.classList.toggle('is-active',p.id==='page-'+id));navLinks.forEach(l=>l.classList.toggle('active',l.dataset.navTarget===id));navMenu.classList.remove('is-open');scrollTo({top:0,behavior:'smooth'});if(id==='anatomy')layoutRotaryNodes();}
+    document.querySelectorAll('[data-nav-target]').forEach(b=>b.addEventListener('click',()=>switchPage(b.dataset.navTarget)));
+    document.getElementById('navToggle').addEventListener('click',()=>navMenu.classList.toggle('is-open'));
+
+    let audioCtx=null,masterGain=null,oceanNoiseNode=null,padOscillators=[],whaleSongTimer=null,chimeTimer=null,chordTimer=null,isPlaying=false;
+    const mixState={wave:true,pad:true,chime:true},audioBtn=document.getElementById('audioToggleBtn');
+    function initAudioEngine(){if(audioCtx)return;audioCtx=new (window.AudioContext||window.webkitAudioContext)();masterGain=audioCtx.createGain();masterGain.gain.setValueAtTime(0.0001,audioCtx.currentTime);masterGain.connect(audioCtx.destination);}
+    function playWhaleCall(baseFreq=140,isHigh=false){
+      initAudioEngine();if(audioCtx.state==='suspended')audioCtx.resume();
+      const now=audioCtx.currentTime,dur=isHigh?3.2:4.2,osc=audioCtx.createOscillator(),sub=audioCtx.createOscillator(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();
+      osc.type='sine';sub.type='triangle';
+      osc.frequency.setValueAtTime(isHigh?baseFreq*1.9:baseFreq*1.25,now);osc.frequency.exponentialRampToValueAtTime(isHigh?baseFreq*1.35:baseFreq*0.85,now+dur*0.45);osc.frequency.exponentialRampToValueAtTime(isHigh?baseFreq*0.72:baseFreq*0.48,now+dur);
+      sub.frequency.setValueAtTime(baseFreq*0.62,now);sub.frequency.exponentialRampToValueAtTime(baseFreq*0.24,now+dur);
+      f.type='lowpass';f.frequency.setValueAtTime(650,now);g.gain.setValueAtTime(0.0001,now);g.gain.linearRampToValueAtTime(isPlaying?0.11:0.16,now+dur*0.25);g.gain.exponentialRampToValueAtTime(0.0001,now+dur);
+      osc.connect(f);sub.connect(f);f.connect(g);g.connect(isPlaying?masterGain:audioCtx.destination);osc.start(now);sub.start(now);osc.stop(now+dur+0.1);sub.stop(now+dur+0.1);
+    }
+    function startAmbientOceanSymphony(){
+      initAudioEngine();if(audioCtx.state==='suspended')audioCtx.resume();
+      const now=audioCtx.currentTime;masterGain.gain.cancelScheduledValues(now);masterGain.gain.setValueAtTime(0.0001,now);masterGain.gain.linearRampToValueAtTime(0.85,now+1.8);
+      if(mixState.wave){const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*4,audioCtx.sampleRate),out=buf.getChannelData(0);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;for(let i=0;i<out.length;i++){const w=Math.random()*2-1;b0=0.99886*b0+w*0.0555179;b1=0.99332*b1+w*0.0750759;b2=0.969*b2+w*0.153852;b3=0.8665*b3+w*0.3104856;b4=0.55*b4+w*0.5329522;b5=-0.7616*b5-w*0.016898;out[i]=(b0+b1+b2+b3+b4+b5+b6+w*0.5362)*0.04;b6=w*0.115926;}const ns=audioCtx.createBufferSource();ns.buffer=buf;ns.loop=true;const wf=audioCtx.createBiquadFilter();wf.type='lowpass';wf.frequency.setValueAtTime(240,now);const lfo=audioCtx.createOscillator(),lg=audioCtx.createGain();lfo.frequency.setValueAtTime(0.11,now);lg.gain.setValueAtTime(140,now);lfo.connect(lg);lg.connect(wf.frequency);const wg=audioCtx.createGain();wg.gain.setValueAtTime(0.28,now);ns.connect(wf);wf.connect(wg);wg.connect(masterGain);ns.start(now);lfo.start(now);oceanNoiseNode={ns,lfo};}
+      if(mixState.pad){const chords=[[65.41,130.81,196,246.94,293.66],[55,110,164.81,220,261.63]];let cs=0;padOscillators=chords[0].map((fr,i)=>{const o=audioCtx.createOscillator(),pf=audioCtx.createBiquadFilter(),pg=audioCtx.createGain();o.type=i===0?'sine':'triangle';o.frequency.setValueAtTime(fr,now);pf.type='lowpass';pf.frequency.setValueAtTime(420,now);pg.gain.setValueAtTime(i===0?0.07:0.032,now);o.connect(pf);pf.connect(pg);pg.connect(masterGain);o.start(now);return o;});chordTimer=setInterval(()=>{if(!isPlaying)return;cs=(cs+1)%chords.length;padOscillators.forEach((o,i)=>o.frequency.exponentialRampToValueAtTime(chords[cs][i],audioCtx.currentTime+3.5));},8500);}
+      chimeTimer=setInterval(()=>{if(!isPlaying||!mixState.chime)return;const p=[261.63,293.66,329.63,392,440,523.25,587.33,659.25],o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime;o.type='sine';o.frequency.setValueAtTime(p[Math.floor(Math.random()*p.length)],t);g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.045,t+0.08);g.gain.exponentialRampToValueAtTime(0.0001,t+2.6);o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+2.7);},2400);
+      playWhaleCall(145,false);whaleSongTimer=setInterval(()=>{if(!isPlaying)return;const b=115+Math.random()*65;playWhaleCall(b,false);if(Math.random()>0.35)setTimeout(()=>{if(isPlaying)playWhaleCall(b*1.25,true);},1600+Math.random()*1200);},5400);
+    }
+    function stopAmbientOceanSymphony(){clearInterval(whaleSongTimer);clearInterval(chimeTimer);clearInterval(chordTimer);if(audioCtx&&masterGain){const t=audioCtx.currentTime;masterGain.gain.cancelScheduledValues(t);masterGain.gain.setValueAtTime(masterGain.gain.value,t);masterGain.gain.linearRampToValueAtTime(0.0001,t+0.9);}setTimeout(()=>{if(isPlaying)return;if(oceanNoiseNode){try{oceanNoiseNode.ns.stop();oceanNoiseNode.lfo.stop();}catch(e){}oceanNoiseNode=null;}padOscillators.forEach(o=>{try{o.stop();}catch(e){}});padOscillators=[];},950);}
+    audioBtn.addEventListener('click',()=>{isPlaying=!isPlaying;audioBtn.textContent=isPlaying?'◉ SONG: ON':'◎ SONG: OFF';audioBtn.classList.toggle('is-active-pill',isPlaying);if(isPlaying)startAmbientOceanSymphony();else stopAmbientOceanSymphony();});
+    document.getElementById('heroLogoTrigger').addEventListener('click',()=>playWhaleCall(180,true));
+    document.querySelectorAll('.mixer-toggle-btn').forEach(btn=>btn.addEventListener('click',()=>{const k=btn.dataset.mix;mixState[k]=!mixState[k];btn.classList.toggle('is-on',mixState[k]);if(isPlaying){stopAmbientOceanSymphony();setTimeout(()=>{if(isPlaying)startAmbientOceanSymphony();},180);}}));
+
+    let currentSimWhaleId='blue';const simWaveBars=document.getElementById('simWaveBars'),scaleToast=document.getElementById('scaleCompareToast'),oceanViewport=document.getElementById('oceanViewport'),oceanGrid=document.getElementById('oceanGridLines'),gridBtn=document.getElementById('toggleGridBtn');
+    function triggerWhaleVoice(id){const d=WHALE_MAP[id]||{freq:140,high:false};playWhaleCall(d.freq,d.high);simWaveBars.classList.add('is-playing');clearTimeout(simWaveBars._t);simWaveBars._t=setTimeout(()=>simWaveBars.classList.remove('is-playing'),2600);}
+    document.getElementById('playSelectedWhaleVoice').addEventListener('click',()=>triggerWhaleVoice(currentSimWhaleId));
+    document.querySelectorAll('[data-ocean-depth]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-ocean-depth]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');oceanViewport.className='ocean-viewport depth-'+btn.dataset.oceanDepth;}));
+    gridBtn.addEventListener('click',()=>{gridBtn.textContent=oceanGrid.classList.toggle('is-visible')?'📐 比例尺格線：ON':'📐 比例尺格線：OFF';});
+    document.querySelectorAll('.swimming-whale-unit').forEach(u=>{
+      u.addEventListener('click',()=>{document.querySelectorAll('.swimming-whale-unit').forEach(x=>x.classList.remove('is-selected'));u.classList.add('is-selected');const d=WHALE_MAP[u.dataset.whaleId];if(!d)return;currentSimWhaleId=d.id;document.getElementById('simTaxonTag').textContent=d.taxon;document.getElementById('simEnTitle').textContent=d.en;document.getElementById('simZhTitle').textContent=d.zh;document.getElementById('simBioDesc').textContent=d.desc;document.getElementById('simLength').textContent=d.length;document.getElementById('simZone').textContent=d.zone;document.getElementById('simFeature').textContent=d.feature;triggerWhaleVoice(d.id);});
+      u.addEventListener('mouseenter',()=>{const d=WHALE_MAP[u.dataset.whaleId];if(d){scaleToast.textContent=d.comp;scaleToast.classList.add('is-show');}});
+      u.addEventListener('mouseleave',()=>scaleToast.classList.remove('is-show'));
+    });
+
+    const rotaryStage=document.getElementById('rotaryWheelStage'),rotaryDisc=document.getElementById('rotaryDisc'),whaleActor=document.getElementById('arrivingWhaleActor'),bioContent=document.getElementById('arrivalBioContent'),totalSpecies=WHALE_LIST.length,stepDeg=360/totalSpecies;
+    let currentAngle=0,targetAngle=0,activeIdx=0,bioRevealTimer=null;
+    WHALE_LIST.forEach((w,idx)=>{const btn=document.createElement('button');btn.type='button';btn.className='rotary-node'+(idx===0?' is-selected-node':'');btn.innerHTML=`<span class="rotary-node-num">${String(idx+1).padStart(2,'0')}</span><span class="rotary-node-title">${w.short}</span>`;btn.addEventListener('click',e=>{e.stopPropagation();selectRotaryIndex(idx,true);});rotaryDisc.appendChild(btn);});
+    const nodeEls=Array.from(rotaryDisc.querySelectorAll('.rotary-node'));
+    function layoutRotaryNodes(){const r=(rotaryStage.offsetWidth||440)*0.41;nodeEls.forEach((n,i)=>{const t=(i*stepDeg)*(Math.PI/180);n.dataset.baseX=Math.cos(t)*r;n.dataset.baseY=Math.sin(t)*r;});renderRotaryTransforms();}
+    function renderRotaryTransforms(){rotaryDisc.style.transform=`rotate(${currentAngle.toFixed(3)}deg)`;nodeEls.forEach(n=>{n.style.transform=`translate(${n.dataset.baseX||0}px,${n.dataset.baseY||0}px) rotate(${(-currentAngle).toFixed(3)}deg)`;});}
+    function triggerWhaleArrivalSequence(idx){const d=WHALE_LIST[idx];if(!d)return;document.getElementById('rotaryCounter').textContent=`${String(idx+1).padStart(2,'0')} / 11`;document.getElementById('rotaryCenterName').textContent=d.short;nodeEls.forEach((n,i)=>n.classList.toggle('is-selected-node',i===idx));clearTimeout(bioRevealTimer);bioContent.classList.remove('is-bio-visible');whaleActor.classList.remove('is-swimming-in');whaleActor.style.transform='translateX(135%) scale(0.92)';whaleActor.style.opacity='0';document.getElementById('spSpotSvg').setAttribute('viewBox',d.vb);document.getElementById('spSpotUse').setAttribute('href',d.sym);requestAnimationFrame(()=>{void whaleActor.offsetWidth;whaleActor.style.transform='';whaleActor.style.opacity='';whaleActor.classList.add('is-swimming-in');});bioRevealTimer=setTimeout(()=>{document.getElementById('spSpotTaxon').textContent=d.taxon;document.getElementById('spSpotEn').textContent=d.en;document.getElementById('spSpotZh').textContent=d.zh;document.getElementById('spSpotDesc').textContent=d.desc;document.getElementById('spSpotLen').textContent=d.length;document.getElementById('spSpotZone').textContent=d.zone;bioContent.classList.add('is-bio-visible');},720);}
+    function selectRotaryIndex(idx,snd=false){const norm=((idx%totalSpecies)+totalSpecies)%totalSpecies,diff=(((-norm*stepDeg)-targetAngle+540)%360)-180;targetAngle+=diff;if(norm!==activeIdx){activeIdx=norm;triggerWhaleArrivalSequence(activeIdx);if(snd)playWhaleCall(WHALE_LIST[norm].freq,WHALE_LIST[norm].high);}}
+    (function loop(){currentAngle+=(targetAngle-currentAngle)*0.12;if(Math.abs(targetAngle-currentAngle)>0.005)renderRotaryTransforms();requestAnimationFrame(loop);})();
+    let drag=false,la=0;const pa=e=>{const r=rotaryStage.getBoundingClientRect(),x=e.touches?e.touches[0].clientX:e.clientX,y=e.touches?e.touches[0].clientY:e.clientY;return Math.atan2(y-(r.top+r.height/2),x-(r.left+r.width/2))*180/Math.PI;};
+    rotaryStage.addEventListener('pointerdown',e=>{if(!e.target.closest('button')){drag=true;la=pa(e);}});addEventListener('pointermove',e=>{if(!drag)return;let d=pa(e)-la;if(d>180)d-=360;if(d<-180)d+=360;targetAngle+=d;la=pa(e);const n=((Math.round(-targetAngle/stepDeg)%totalSpecies)+totalSpecies)%totalSpecies;if(n!==activeIdx){activeIdx=n;triggerWhaleArrivalSequence(activeIdx);}});addEventListener('pointerup',()=>{if(!drag)return;drag=false;targetAngle=-Math.round(-targetAngle/stepDeg)*stepDeg;});
+    let wd=null;rotaryStage.addEventListener('wheel',e=>{e.preventDefault();targetAngle-=e.deltaY*0.18;clearTimeout(wd);wd=setTimeout(()=>selectRotaryIndex(Math.round(-targetAngle/stepDeg),false),90);},{passive:false});
+    document.getElementById('rotaryPrevBtn').addEventListener('click',()=>selectRotaryIndex(activeIdx-1,true));document.getElementById('rotaryNextBtn').addEventListener('click',()=>selectRotaryIndex(activeIdx+1,true));addEventListener('resize',layoutRotaryNodes);layoutRotaryNodes();
+
+    const freqSlider=document.getElementById('freqSlider'),sonarWaves=document.querySelectorAll('.sonar-wave-circle');
+    freqSlider.addEventListener('input',()=>{const hz=Number(freqSlider.value);document.getElementById('freqReadout').textContent=`${hz} Hz`;document.getElementById('freqModeLabel').textContent=hz<60?'模式：藍鯨／長鬚鯨「跨洋次聲波低頻遠距通訊」':hz<600?'模式：座頭鯨「求偶與社群複雜旋律鯨歌」':'模式：齒鯨與海豚「高頻回聲定位（Echolocation）探測」';sonarWaves.forEach((c,i)=>c.style.transform=`scale(${0.88+(hz/2000)*0.28-i*0.03})`);});
+    document.getElementById('emitSonarBtn').addEventListener('click',()=>{sonarWaves.forEach((c,i)=>{c.classList.remove('ping-flash');void c.offsetWidth;setTimeout(()=>c.classList.add('ping-flash'),i*140);});playWhaleCall(Math.min(Number(freqSlider.value),520),Number(freqSlider.value)>400);});
+    (function(){const cvs=document.getElementById('sonarOscilloscope');if(!cvs)return;const ctx=cvs.getContext('2d');let ph=0;(function draw(){const hz=Number(freqSlider.value||120),w=cvs.width,h=cvs.height,m=h/2;ctx.clearRect(0,0,w,h);ctx.strokeStyle='rgba(46,74,255,0.22)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,m);ctx.lineTo(w,m);ctx.stroke();const ff=0.012+(hz/2000)*0.095,amp=18+Math.min(26,hz/80);ctx.strokeStyle='#667bff';ctx.lineWidth=2.2;ctx.beginPath();for(let x=0;x<w;x++){const y=m+Math.sin(x*ff+ph)*amp*Math.sin((x/w)*Math.PI);if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();ph+=0.045+(hz/2000)*0.14;requestAnimationFrame(draw);})();})();
+
+    const WF_DATA=[
+      {depth:'0M → 2,000M // 沉降啟程',title:'第一階段：行動清道夫期（Mobile-Scavenger Stage）',desc:'當巨鯨在海洋表層結束生命並緩緩沉入無光深淵，盲鰻、睡鯊、深海巨型等足類與螃蟹會迅速聚集，在數個月內消耗掉鯨屍上約 90% 的軟組織，將表層的龐大能量直接輸送至貧瘠的海床。',dur:'持續時間：數個月至 2 年',carbon:'單頭大型鯨魚平均封存約 33 公噸二氧化碳',dioramaCaption:'STAGE 01 // 巡游鯨豚掠過海床上方，盲鰻與深海清道夫聚集覓食',cruiserSym:'#engraved-pilot-whale'},
+      {depth:'2,000M → 3,500M // 富營養沉積',title:'第二階段：機會主義者期（Enrichment-Opportunist Stage）',desc:'大型腐食者離開後，富含油脂的沉積物與殘餘碎肉吸引多毛類蠕蟲、甲殼類與軟體動物大量繁衍，形成高密度的底棲無脊椎動物群落。',dur:'持續時間：約 2 年至 4.5 年',carbon:'海底局部有機質濃度提升數百倍',dioramaCaption:'STAGE 02 // 多毛類蠕蟲與甲殼類在富營養海床沉積物中聚集攝食',cruiserSym:'#engraved-sperm-whale'},
+      {depth:'3,500M → 4,000M // 厭氧硫化共生',title:'第三階段：化能自營硫化期（Sulfophilic Stage）',desc:'厭氧細菌分解鯨骨內部豐富的脂質並釋放硫化氫；「食骨蠕蟲（Osedax）」伸出羽狀鰓與根系，依靠體內共生菌溶解骨骼，養活貽貝、蛤類與管蟲等化能自營生物。',dur:'持續時間：長達 50 至 100 年',carbon:'支撐超過 400 種深海特有生物群落',dioramaCaption:'STAGE 03 // 食骨蠕蟲（Osedax）羽狀鰓冠隨深海洋流搖曳綻放',cruiserSym:'#engraved-narwhal'},
+      {depth:'4,000M+ // 礦化深海礁岩',title:'第四階段：礁岩殘骸期（Reef Stage）',desc:'當骨骼中的有機脂質耗盡，堅硬的礦物質骨架仍屹立在平坦的深海泥原上，成為深海珊瑚、海綿與濾食性懸浮生物附著棲息的永久人工礁岩。',dur:'持續時間：100 年以上',carbon:'「一鯨落，萬物生」的最終深海地景',dioramaCaption:'STAGE 04 // 礦化白骨化為深海珊瑚礁岩，巨鯨剪影自上方優雅巡游',cruiserSym:'#engraved-blue-whale'}
+    ];
+    document.querySelectorAll('[data-fall-stage]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-fall-stage]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');const i=Number(btn.dataset.fallStage),st=WF_DATA[i];document.getElementById('wfDepthTag').textContent=st.depth;document.getElementById('wfStageTitle').textContent=st.title;document.getElementById('wfDetail').textContent=st.desc;document.getElementById('wfDuration').textContent=st.dur;document.getElementById('wfCarbon').textContent=st.carbon;document.getElementById('dioramaStageCaption').textContent=st.dioramaCaption;document.getElementById('dioramaCruisingWhale').setAttribute('href',st.cruiserSym);for(let k=0;k<4;k++){const l=document.getElementById('dioramaStage'+k);if(l)l.style.display=k===i?'block':'none';}}));
+
+    const df=document.getElementById('depthHudFill'),dt=document.getElementById('depthHudText');
+    function updateDepth(){const r=Math.min(1,Math.max(0,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight))),m=Math.round(r*4000);df.style.height=(r*100).toFixed(1)+'%';dt.textContent=`${m}m · ${m<200?'透光帶':m<1000?'暮光帶':'深淵帶'}`;}
+    addEventListener('scroll',updateDepth,{passive:true});updateDepth();
+  </script>
+</body>
+</html>
